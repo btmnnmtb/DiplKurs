@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Регистрация психолога</title>
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+</head>
+
+<body>
+<div class="card">
+    <h1>Регистрация психолога</h1>
+    <div class="hint">
+        Заполните данные для создания профессионального аккаунта
+    </div>
+
+
+
+    <div class="ok" th:if="${success}" th:text="${success}"></div>
+
+    <form th:action="@{/RegistrationPsychologist}"
+          th:object="${form}"
+          method="post"
+          enctype="multipart/form-data">
+        <div class="error" th:if="${#fields.hasAnyErrors()}">
+            <ul>
+                <li th:each="e : ${#fields.allErrors()}" th:text="${e}"></li>
+            </ul>
+        </div>
+
+        <!-- ФИО -->
+        <div class="row">
+            <div>
+                <label>Имя</label>
+                <input type="text" th:field="*{usersName}"
+                       placeholder="Иван" required maxlength="30"/>
+            </div>
+            <div>
+                <label>Фамилия</label>
+                <input type="text" th:field="*{usersSurname}"
+                       placeholder="Иванов" required maxlength="30"/>
+            </div>
+        </div>
+
+        <label>Отчество (необязательно)</label>
+        <input type="text" th:field="*{usersMidlename}"
+               placeholder="Иванович" maxlength="40"/>
+
+        <!-- Контакты -->
+        <div class="row">
+            <div>
+                <label>Возраст</label>
+                <input type="number" th:field="*{usersAge}"
+                       min="21" max="120" required/>
+            </div>
+            <div>
+                <label>Телефон</label>
+                <input type="tel" th:field="*{usersPhone}"
+                       placeholder="+7..." required maxlength="20"/>
+            </div>
+        </div>
+
+        <label>Email</label>
+        <input type="email" th:field="*{email}"
+               placeholder="name@example.com" required maxlength="50"/>
+
+        <!-- Профессиональный блок -->
+        <hr>
+
+        <h3>Профессиональные данные</h3>
+
+        <label>Стаж работы (лет)</label>
+        <input type="number" th:field="*{workExperience}"
+               min="0" max="60" placeholder="Например, 5"/>
+
+        <label>Образование</label>
+        <select th:field="*{educationId}" required>
+            <option value="">— выберите образование —</option>
+            <option th:each="e : ${education}"
+                    th:value="${e.id}"
+                    th:text="${e.name}">
+            </option>
+        </select>
+
+        <label>Выбор места проведения терапии</label>
+
+        <div id="locations-container">
+            <div class="loc-row">
+                <select th:field="*{locationIds}" class="location-select" required>
+                    <option value="">Место проведения</option>
+                    <option th:each="e : ${location}"
+                            th:value="${e.id}"
+                            th:text="${e.name}">
+                    </option>
+                </select>
+            </div>
+        </div>
+
+        <button type="button" class="btn-secondary" id="addLocationBtn">
+            + Добавить локацию
+        </button>
+
+
+        <h3 style="margin-top: 16px;">Документы квалификации</h3>
+        <p class="hint">Добавьте дипломы, сертификаты и другие подтверждения квалификации.</p>
+
+        <div id="docsWrap">
+            <div class="doc-row" th:each="d, i : *{documents}">
+
+                <div class="label">Документ</div>
+
+                <select th:field="*{documents[__${i.index}__].docTypeId}" required>
+                    <option value="">— выберите тип —</option>
+                    <option th:each="t : ${docTypes}"
+                            th:value="${t.id}"
+                            th:text="${t.docTypeName}">
+                    </option>
+                </select>
+
+                <input type="file"
+                       th:field="*{documents[__${i.index}__].file}"
+                       accept=".pdf,image/*"
+                       required />
+
+                <!-- удалять можно все, кроме первого -->
+                <button class="btn-secondary"
+                        type="button"
+                        onclick="removeDoc(this)"
+                        th:if="${i.index > 0}">
+                    Удалить
+                </button>
+
+                <hr style="margin: 14px 0;">
+            </div>
+        </div>
+
+        <button class="btn-secondary" type="button" id="addDocBtn">+ Добавить документ</button>
+
+
+
+        <!-- Пароль -->
+        <div class="row">
+            <div>
+                <label>Пароль</label>
+                <input type="password" th:field="*{password}"
+                       required minlength="6" maxlength="72"/>
+            </div>
+            <div>
+                <label>Повторите пароль</label>
+                <input type="password" th:field="*{passwordRepeat}"
+                       required minlength="6" maxlength="72"/>
+            </div>
+        </div>
+
+        <button class="btn" type="submit">
+            Зарегистрироваться
+        </button>
+        <div class="error" th:if="${#fields.hasAnyErrors()}">
+            <ul>
+                <li th:each="e : ${#fields.allErrors()}" th:text="${e}"></li>
+            </ul>
+        </div>
+
+        <div class="hint">
+            Уже есть аккаунт?
+            <a th:href="@{/LoginPage}">Войти</a>
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+    const MAX_DOCS = 10;
+    const addBtn = document.getElementById('addDocBtn');
+    const wrap = document.getElementById('docsWrap');
+
+    function renumber() {
+      const rows = wrap.querySelectorAll('.doc-row');
+      rows.forEach((row, i) => {
+        const sel = row.querySelector('select');
+        const file = row.querySelector('input[type="file"]');
+        if (sel) sel.name = `documents[${i}].docTypeId`;
+        if (file) file.name = `documents[${i}].file`;
+      });
+    }
+
+    window.removeDoc = function(btn) {
+      const row = btn.closest('.doc-row');
+      if (row) row.remove();
+      renumber();
+    }
+
+    addBtn.addEventListener('click', () => {
+      const rows = wrap.querySelectorAll('.doc-row');
+      if (rows.length >= MAX_DOCS) {
+        alert(`Максимум документов: ${MAX_DOCS}`);
+        return;
+      }
+
+      const template = wrap.querySelector('.doc-row');
+      const clone = template.cloneNode(true);
+
+      clone.querySelector('select').value = "";
+      const file = clone.querySelector('input[type="file"]');
+      if (file) file.value = "";
+
+      // показываем кнопку удалить
+      let del = clone.querySelector('.del-btn');
+      if (!del) {
+        del = document.createElement('button');
+        del.type = "button";
+        del.className = "btn-secondary del-btn";
+        del.textContent = "Удалить";
+        del.onclick = () => removeDoc(del);
+        clone.appendChild(del);
+      }
+
+      wrap.appendChild(clone);
+      renumber();
+    });
+
+    renumber();
+</script>
+<script>
+    const locContainer = document.getElementById("locations-container");
+    const addLocBtn = document.getElementById("addLocationBtn");
+
+    function makeRemoveBtn() {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-secondary";
+      btn.textContent = "Удалить";
+      btn.addEventListener("click", () => btn.closest(".loc-row").remove());
+      return btn;
+    }
+
+    addLocBtn.addEventListener("click", () => {
+      const firstRow = locContainer.querySelector(".loc-row");
+      if (!firstRow) return;
+
+      const clone = firstRow.cloneNode(true);
+
+      const sel = clone.querySelector("select");
+      sel.value = "";
+      sel.removeAttribute("required"); // ✅ новые НЕ обязательные
+
+      // добавим кнопку удалить, если её нет
+      if (!clone.querySelector("button")) {
+        clone.appendChild(makeRemoveBtn());
+      }
+
+      locContainer.appendChild(clone);
+    });
+</script>
+
+
+
+</body>
+</html>

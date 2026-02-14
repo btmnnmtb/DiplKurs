@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Жалобы на студентов</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}"/>
+    <link rel="stylesheet" th:href="@{/css/header.css}"/>
+    <link rel="stylesheet" th:href="@{/css/adminStudentComplaints.css}"/>
+
+    <!-- ВАЖНО: модалки скрыты по умолчанию -->
+    <style>
+        .complaints-page .modal { display: none; }
+        .complaints-page .modal.open { display: block; }
+    </style>
+</head>
+
+<body>
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<main class="page complaints-page">
+
+    <div class="ok" th:if="${param.blocked}">
+        Студент заблокирован.
+    </div>
+
+    <section class="panel">
+        <h1 style="margin:0;">Жалобы на студентов</h1>
+
+        <div class="warn" th:if="${#lists.isEmpty(targets)}" style="margin-top:12px;">
+            Жалоб пока нет.
+        </div>
+
+        <div class="grid" style="margin-top:12px;" th:if="${!#lists.isEmpty(targets)}">
+            <article class="stu-card" th:each="st : ${targets}">
+                <img class="stu-ava"
+                     th:src="${st.avatarFile != null ? '/api/files/' + st.avatarFile.id : '/img/default-avatar.png'}"
+                     alt="avatar"/>
+
+                <div class="stu-main">
+                    <h2 class="stu-name" th:text="${st.surname + ' ' + st.name}">Фамилия Имя</h2>
+                    <div class="stu-email" th:text="${st.email}">email</div>
+
+                    <div class="stu-badges">
+            <span class="badge"
+                  th:text="'Статус: ' + ${st.status_id.statusUsersName}">Статус</span>
+                        <span class="badge"
+                              th:text="'Жалоб: ' + ${(countsByTargetId[st.id] != null) ? countsByTargetId[st.id] : 0}">
+                Жалоб: 0
+            </span>
+                    </div>
+                </div>
+
+                <div class="stu-actions">
+                    <button class="btn-sm btn-outline"
+                            type="button"
+                            th:attr="data-open=${'modal-' + st.id}">
+                        Посмотреть жалобы
+                    </button>
+
+                    <form th:if="${st.status_id.statusUsersName == 'Активный'}"
+                          th:action="@{/admin/students/{id}/block(id=${st.id})}"
+                          method="post">
+                        <button class="btn-sm btn-danger" type="submit">Заблокировать</button>
+                    </form>
+
+                    <form th:if="${st.status_id.statusUsersName == 'Заблокирован'}"
+                          th:action="@{/admin/students/{id}/unblock(id=${st.id})}"
+                          method="post">
+                        <button class="btn-sm btn-success" type="submit">Разблокировать</button>
+                    </form>
+                </div>
+            </article>
+
+        </div>
+    </section>
+
+    <div class="modal"
+         th:each="st : ${targets}"
+         th:id="${'modal-' + st.id}">
+        <div class="modal-backdrop" data-close></div>
+
+        <div class="modal-card" role="dialog" aria-modal="true">
+            <div class="modal-head">
+                <div class="modal-title"
+                     th:text="${'Жалобы на: ' + st.surname + ' ' + st.name}">
+                    Жалобы
+                </div>
+                <button class="modal-close" type="button" data-close>×</button>
+            </div>
+
+            <div class="modal-body">
+                <div class="warn" th:if="${complaintsByTargetId[st.id] == null}">
+                    Жалоб нет.
+                </div>
+
+                <article class="complaint"
+                         th:each="c : ${complaintsByTargetId[st.id]}">
+                    <div class="complaint-head">
+                        <div class="muted">
+                            <span th:text="${c.createdAt != null ? #temporals.format(c.createdAt,'dd.MM.yyyy HH:mm') : '—'}">дата</span>
+                            <span th:text="${' • Автор: ' + (c.author != null ? (c.author.surname + ' ' + c.author.name) : 'неизвестен')}">
+                                • Автор
+                            </span>
+                        </div>
+                        <div class="muted" th:text="'ID: ' + ${c.id}">ID</div>
+                    </div>
+
+                    <p class="complaint-text" th:text="${c.complaintText}">Текст...</p>
+                </article>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<script>
+    document.addEventListener('click', (e) => {
+      const openBtn = e.target.closest('[data-open]');
+      if (openBtn) {
+        const id = openBtn.getAttribute('data-open');
+        const modal = document.getElementById(id);
+        if (modal) modal.classList.add('open');
+        return;
+      }
+
+      const closeBtn = e.target.closest('[data-close]');
+      if (closeBtn) {
+        const modal = closeBtn.closest('.modal');
+        if (modal) modal.classList.remove('open');
+        return;
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.complaints-page .modal.open')
+          .forEach(m => m.classList.remove('open'));
+      }
+    });
+</script>
+
+</body>
+</html>

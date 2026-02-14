@@ -1,0 +1,150 @@
+/* =========================
+   library-edit.css (responsive)
+   ========================= */
+
+* { box-sizing: border-box; }
+
+/* контейнер страницы */
+.page{
+  max-width: 980px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+/* центрируем карточку */
+.edit-wrap{
+  display: grid;
+  place-items: center;
+  padding: 24px 0;
+}
+
+/* карточка */
+.edit-card{
+  width: min(760px, 100%);
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 24px 26px;
+  box-shadow: 0 10px 30px rgba(30, 90, 70, 0.08);
+  border: 1px solid #d7e6e1;
+}
+
+/* заголовок */
+.edit-title{
+  margin: 0 0 8px;
+  font-size: 24px;
+  color: #355f55;
+  line-height: 1.15;
+
+  /* чтобы не ломал ширину */
+  overflow-wrap: anywhere;
+}
+
+.edit-hint{
+  font-size: 13px;
+  color: #6f8f87;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* textarea — ты делал отдельно, оставляем */
+textarea{
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid #d7e6e1;
+  border-radius: 12px;
+  outline: none;
+  font-size: 14px;
+  background: #fdfefe;
+  transition: border-color .2s, box-shadow .2s;
+  resize: vertical;
+  min-height: 180px;
+}
+
+textarea:focus{
+  border-color: #8fc5b5;
+  box-shadow: 0 0 0 3px rgba(143, 197, 181, 0.25);
+}
+
+/* input[type=file] — чтобы не вылезал и был читаемый */
+input[type="file"]{
+  width: 100%;
+  max-width: 100%;
+}
+
+/* кнопки */
+.form-actions{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.form-actions .btn{
+  width: 100%;
+  margin-top: 0;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+}
+
+/* “Отмена” как вторичная */
+.btn-secondary{
+  background: #e9f3ef !important;
+  color: #2f5f55 !important;
+  border: 1px solid #d7e6e1 !important;
+  text-decoration: none;
+}
+
+/* =========================
+   RESPONSIVE
+   ========================= */
+
+/* планшеты/небольшие экраны */
+@media (max-width: 820px){
+  .page{
+    margin: 16px auto;
+  }
+
+  .edit-wrap{
+    padding: 16px 0;
+  }
+
+  .edit-card{
+    padding: 20px 18px;
+    border-radius: 18px;
+  }
+
+  .edit-title{
+    font-size: 22px;
+  }
+}
+
+/* телефоны */
+@media (max-width: 640px){
+  .page{
+    padding: 0 12px;
+  }
+
+  .edit-card{
+    padding: 18px 16px;
+  }
+
+  .edit-title{
+    font-size: 20px;
+  }
+
+  /* кнопки в столбик */
+  .form-actions{
+    grid-template-columns: 1fr;
+  }
+}
+
+/* совсем узкие */
+@media (max-width: 420px){
+  textarea{
+    min-height: 150px;
+  }
+}

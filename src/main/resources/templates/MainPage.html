@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Main</title>
+
+    <!-- твои базовые стили -->
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+
+
+    </head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<main class="page page-main">
+
+    <section class="hero">
+        <h1>Вы не одни</h1>
+
+        <p class="hero-text">
+            Иногда важно просто быть услышанным.
+            Здесь вы можете в спокойной и безопасной обстановке поговорить о том, что волнует,
+            и получить профессиональную поддержку.
+        </p>
+
+        <p class="hero-text">
+            Мы работаем конфиденциально, бережно и в удобном для вас темпе.
+        </p>
+
+        <div class="hero-actions">
+            <a class="btn"
+               th:if="${isStudent == true}"
+               href="/catalog">
+                Записаться на консультацию
+            </a>
+
+            <a class="btn" th:if="${isStudent != true}" href="/LoginPage">
+                Войти, чтобы записаться
+            </a>
+            <a class="btn-secondary" href="/catalog">Посмотреть специалистов</a>
+        </div>
+
+        <!-- маленькая “плашка” под кнопками -->
+        <div class="hero-note">
+            🔒 Конфиденциальность • 🎓 Проверенные специалисты • 💚 Поддержка без осуждения
+        </div>
+    </section>
+
+    <!-- Переходный текст -->
+    <p class="section-intro">
+        На платформе вы можете выбрать удобный формат помощи —
+        от разовой консультации до регулярной поддержки. Начните с того, что сейчас подходит вам больше всего.
+    </p>
+
+    <!-- ACTIONS -->
+    <section class="cards">
+        <a class="main-card" href="/Set/approvals">
+            <h3>🗓 Консультации</h3>
+            <p>Запись к психологу и история ваших обращений — в одном месте.</p>
+        </a>
+
+        <a class="main-card" href="/chat">
+            <h3>💬 Обращения</h3>
+            <p>Диалоги со специалистами. Можно вернуться к важным сообщениям в любой момент.</p>
+        </a>
+
+        <a class="main-card" href="/tests">
+            <h3>🧠 Психологические тесты</h3>
+            <p>Помогают лучше понять своё состояние и отслеживать изменения со временем.</p>
+        </a>
+    </section>
+
+
+    <section class="trust">
+        <h2>Почему нам можно доверять</h2>
+
+        <p class="trust-text">
+            Мы понимаем, насколько важно чувствовать себя в безопасности,
+            когда речь идёт о личных переживаниях. Поэтому в основе сервиса — этика,
+            конфиденциальность и уважение.
+        </p>
+
+        <ul class="trust-list">
+            <li>🔒 Полная конфиденциальность общения</li>
+            <li>🎓 Проверенные и квалифицированные специалисты</li>
+            <li>💚 Поддержка без осуждения и давления</li>
+        </ul>
+    </section>
+
+    <!-- Закрывающий мягкий блок -->
+    <section class="closing">
+        <p>
+            Если вы не готовы говорить прямо сейчас — это нормально.
+            Вы можете вернуться в любой момент, когда почувствуете, что готовы.
+        </p>
+    </section>
+</main>
+</body>
+
+
+
+</html>

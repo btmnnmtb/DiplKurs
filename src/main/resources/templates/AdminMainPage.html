@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<head>
+    <meta charset="UTF-8">
+    <title>Админ панель</title>
+
+    <link rel="stylesheet" href="/css/css.css">
+    <link rel="stylesheet" href="/css/header.css">
+    <link rel="stylesheet" href="/css/AdminMainPage.css">
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+
+<main class="page admin-page">
+
+    <!-- HERO -->
+    <section class="hero hero-admin">
+        <h1>Админ панель</h1>
+
+        <p class="hero-text">
+            Здесь собрана информация по жалобам, публикациям и заявкам психологов.
+        </p>
+
+        <div class="hero-actions">
+            <a class="btn-secondary" href="#">Открыть публикации</a>
+            <a class="btn-secondary" href="#">Каталог</a>
+        </div>
+    </section>
+
+    <!-- KPI -->
+    <section class="kpi">
+        <div class="kpi-card">
+            <div class="kpi-title">Публикаций</div>
+            <div class="kpi-value" th:text="${dash.postsCount}">0</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-title">Жалоб всего</div>
+            <div class="kpi-value" th:text="${dash.complaintsTotal}">0</div>
+        </div>
+
+        <div class="kpi-card kpi-warn">
+            <div class="kpi-title">Новых жалоб</div>
+            <div class="kpi-value" th:text="${dash.complaintsOpen}">0</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-title">Психологов на рассмотрении</div>
+            <div class="kpi-value" th:text="${dash.pendingPsychologistsCount}">0</div>
+        </div>
+    </section>
+
+
+    <!-- ACTION CARDS -->
+    <section class="cards">
+        <a class="main-card" href="#complaints">
+            <h3>🧾 Жалобы</h3>
+            <p>Просмотр новых жалоб, решение и переход к публикациям.</p>
+        </a>
+
+        <a class="main-card" href="#pending">
+            <h3>🎓 Психологи на рассмотрении</h3>
+            <p>Одобрение/отклонение заявок и управление статусами.</p>
+        </a>
+
+        <a class="main-card" href="#">
+            <h3>📚 Публикации</h3>
+            <p>Перейти в ленту публикаций и посмотреть контент.</p>
+        </a>
+    </section>
+
+    <!-- COMPLAINTS -->
+    <section class="panel" id="complaints">
+        <div class="empty" th:if="${#lists.isEmpty(dash.lastComplaints)}">
+            Жалоб пока нет.
+        </div>
+
+        <div class="list" th:if="${!#lists.isEmpty(dash.lastComplaints)}">
+            <div class="row" th:each="c : ${dash.lastComplaints}">
+                <div class="row-left">
+                    <div class="row-title"
+                         th:text="${c.libraryTitle != null
+        ? 'Публикация: «' + c.libraryTitle + '»'
+        : 'Публикация (без названия)'}">
+                        Публикация
+                    </div>
+
+
+                    <div class="row-meta">
+    <span class="status"
+          th:classappend="${c.resolvedAt == null} ? ' status-open' : ' status-done'"
+          th:text="${c.resolvedAt == null ? 'Новая' : 'Решена'}">
+        Новая
+    </span>
+
+                        <span th:if="${c.createdAt != null}">
+        • <span th:text="${#temporals.format(c.createdAt,'dd.MM.yyyy HH:mm')}">дата</span>
+    </span>
+
+                        <span th:if="${c.authorName != null}">
+        • <span th:text="${c.authorName + ' ' + c.authorSurname}">Имя</span>
+    </span>
+
+                        <span th:if="${c.authorEmail != null}">
+        (<span th:text="${c.authorEmail}">email</span>)
+    </span>
+                    </div>
+
+
+                    <div class="row-text" th:text="${c.complaintText}">
+                        текст жалобы
+                    </div>
+                </div>
+
+                <div class="row-actions">
+                    <a class="btn-secondary btn-mini" href="/library">В библиотеку</a>
+
+                    <form th:if="${c.resolvedAt == null}"
+                          th:action="@{/admin/complaints/{id}/resolve(id=${c.idComplaint})}"
+                          method="post">
+                        <button class="btn btn-mini" type="submit">Решить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- PENDING PSYCHOLOGISTS -->
+    <section class="panel" id="pending">
+        <div class="panel-head">
+            <h2>Психологи на рассмотрении</h2>
+            <span class="badge" th:text="'Всего: ' + ${dash.pendingPsychologistsCount}">Всего: 0</span>
+        </div>
+
+        <div class="empty" th:if="${#lists.isEmpty(dash.pendingPsychologists)}">
+            Нет психологов со статусом “На рассмотрении”.
+        </div>
+
+        <div class="list" th:if="${!#lists.isEmpty(dash.pendingPsychologists)}">
+            <div class="row" th:each="u : ${dash.pendingPsychologists}">
+                <div class="row-left">
+                    <div class="row-title" th:text="${u.name + ' ' + u.surname}">ФИО</div>
+
+                    <div class="row-meta">
+                        <span class="status status-open">На рассмотрении</span>
+                        <span> • </span>
+                        <span th:text="${u.email}">email</span>
+                    </div>
+
+                    <div class="row-text">
+                        Возраст: <b th:text="${u.age}">0</b>
+                        <span> • </span>
+                        Телефон: <b th:text="${u.phone}">+0</b>
+                    </div>
+                </div>
+
+                <div class="row-actions">
+                    <form th:action="@{/admin/psychologists/{id}/approve(id=${u.id})}" method="post">
+                        <button class="btn btn-mini" type="submit">Одобрить</button>
+                    </form>
+
+                    <form th:action="@{/admin/psychologists/{id}/reject(id=${u.id})}" method="post">
+                        <button class="btn-secondary btn-mini" type="submit"
+                                onclick="return confirm('Отклонить заявку?');">
+                            Отклонить
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+
+</main>
+</body>
+</html>

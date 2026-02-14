@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Каталог психологов</title>
+
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/catalog.css}">
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/adminNewPsy.css}">
+
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<main class="page">
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Психологи “На рассмотрении”</h2>
+            <span class="badge" th:text="'Всего: ' + ${#lists.size(psychologists)}">Всего: 0</span>
+        </div>
+
+        <div class="empty" th:if="${#lists.isEmpty(psychologists)}">
+            Нет заявок.
+        </div>
+
+        <div class="list" th:if="${!#lists.isEmpty(psychologists)}">
+            <div class="row" th:each="p : ${psychologists}">
+                <div class="row-left">
+                    <div class="row-title" th:text="${p.surname + ' ' + p.name}">ФИО</div>
+
+                    <div class="row-meta">
+                        <span class="status status-open">На рассмотрении</span>
+                        <span> • </span>
+                        <span th:text="${p.email}">email</span>
+                    </div>
+
+                    <div class="row-text">
+                        Возраст: <b th:text="${p.age}">0</b>
+                        <span> • </span>
+                        Телефон: <b th:text="${p.phone}">+0</b>
+                    </div>
+                </div>
+
+                <div class="row-actions">
+                    <button type="button" class="btn-secondary btn-mini"
+                            data-open-modal th:attr="data-psy-id=${p.id}">
+                        Подробнее
+                    </button>
+
+                    <form th:action="@{/admin/psychologists/{id}/approve(id=${p.id})}" method="post">
+                        <button class="btn-primary btn-mini" type="submit">Активировать</button>
+                    </form>
+
+                    <form th:action="@{/admin/psychologists/{id}/reject(id=${p.id})}" method="post">
+                        <button class="btn-secondary btn-mini" type="submit"
+                                onclick="return confirm('Отклонить заявку?');">
+                            Отклонить
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </section>
+</main>
+
+<!-- ================= Подробнее (модалка) ================= -->
+<div id="psyModal" class="modal">
+    <div class="modal-backdrop" data-close></div>
+
+    <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-head">
+            <div class="modal-title">Заявка психолога</div>
+            <button class="modal-close" type="button" data-close>✕</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="modal-top">
+                <img id="mAvatar" class="modal-avatar" src="/images/default-avatar.png" alt="Аватар">
+                <div>
+                    <div id="mName" class="modal-name">—</div>
+                    <div id="mMeta" class="modal-meta">—</div>
+                    <div id="mEdu" class="modal-edu">—</div>
+                </div>
+            </div>
+
+            <div class="modal-grid">
+                <div class="modal-field">
+                    <div class="label">Email</div>
+                    <div id="mEmail" class="value">—</div>
+                </div>
+                <div class="modal-field">
+                    <div class="label">Телефон</div>
+                    <div id="mPhone" class="value">—</div>
+                </div>
+            </div>
+
+            <div class="modal-docs" style="margin-top:16px;">
+                <div class="label" style="margin:0 0 8px;">Документы (дипломы и т.д.)</div>
+                <div id="mDocs" class="docs-list muted">—</div>
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <form id="approveForm" method="post">
+                <button class="btn-primary btn-mini" type="submit">Активировать</button>
+            </form>
+
+            <form id="rejectForm" method="post" onsubmit="return confirm('Отклонить заявку?');">
+                <button class="btn-secondary btn-mini" type="submit">Отклонить</button>
+            </form>
+
+            <button class="btn-secondary btn-mini" type="button" data-close>Закрыть</button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function escapeHtml(str){
+      return String(str ?? '')
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'","&#039;");
+    }
+
+    const psyModal = document.getElementById('psyModal');
+    const mAvatar = document.getElementById('mAvatar');
+    const mName   = document.getElementById('mName');
+    const mMeta   = document.getElementById('mMeta');
+    const mEdu    = document.getElementById('mEdu');
+    const mEmail  = document.getElementById('mEmail');
+    const mPhone  = document.getElementById('mPhone');
+    const mDocs   = document.getElementById('mDocs');
+
+    const approveForm = document.getElementById('approveForm');
+    const rejectForm  = document.getElementById('rejectForm');
+
+    function openPsyModal(){
+  psyModal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closePsyModal(){
+  psyModal.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+    psyModal.addEventListener('click', (e)=>{
+      if(e.target && e.target.dataset.close !== undefined) closePsyModal();
+    });
+   document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Escape' && psyModal.classList.contains('open')) closePsyModal();
+});
+
+    async function loadPsychologistDetails(id){
+      // сброс UI
+      mAvatar.src = '/images/default-avatar.png';
+      mName.textContent = 'Загрузка...';
+      mMeta.textContent = '';
+      mEdu.textContent  = '';
+      mEmail.textContent = '—';
+      mPhone.textContent = '—';
+      mDocs.textContent  = '—';
+
+      // action для approve/reject в модалке
+      approveForm.action = `/admin/psychologists/${id}/approve`;
+      rejectForm.action  = `/admin/psychologists/${id}/reject`;
+
+      openPsyModal();
+
+      try{
+        const res = await fetch(`/api/psychologists/${id}`, { headers:{Accept:'application/json'} });
+        if(!res.ok){
+          mName.textContent = 'Ошибка загрузки (' + res.status + ')';
+          return;
+        }
+
+        const d = await res.json();
+
+        mName.textContent = d.fullName || 'Психолог';
+        mMeta.textContent =
+          (d.age ? d.age + ' лет' : 'Возраст —') + ' • ' +
+          (d.workExperience ? 'Стаж ' + d.workExperience + ' лет' : 'Стаж —');
+
+        mEdu.textContent   = d.educationName ? 'Образование: ' + d.educationName : 'Образование: —';
+        mEmail.textContent = d.email || '—';
+        mPhone.textContent = d.phone || '—';
+
+        if(d.avatarUrl) mAvatar.src = d.avatarUrl + '?t=' + Date.now();
+
+        if(Array.isArray(d.docs) && d.docs.length){
+          mDocs.classList.remove('muted');
+          mDocs.innerHTML = d.docs.map(x => `
+            <div class="doc-row">
+              <span>${escapeHtml(x.typeName || 'Документ')}</span>
+              ${x.fileUrl ? `<a class="doc-link" href="${x.fileUrl}" target="_blank" rel="noopener">Открыть</a>` : `<span class="muted">нет файла</span>`}
+            </div>
+          `).join('');
+        } else {
+          mDocs.classList.add('muted');
+          mDocs.textContent = 'Документов нет';
+        }
+
+      } catch(e){
+        mName.textContent = 'Ошибка соединения';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', ()=>{
+      document.querySelectorAll('[data-open-modal]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const id = btn.dataset.psyId;
+          if(id) loadPsychologistDetails(id);
+        });
+      });
+    });
+</script>
+
+</body>
+</html>

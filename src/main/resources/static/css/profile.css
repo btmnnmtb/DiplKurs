@@ -1,0 +1,169 @@
+.page.profile{
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+}
+
+.profile-card{
+  background: rgba(255,255,255,0.92);
+  border: 1px solid rgba(215,230,225,1);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 12px 26px rgba(30, 90, 70, 0.08);
+}
+
+.profile-top{
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 16px;
+  align-items: center;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(215,230,225,1);
+}
+
+.avatar-wrap{
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  overflow: hidden;              /* ВАЖНО: режет картинку по кругу */
+  border: 1px solid rgba(215,230,225,1);
+  background: #f7fbfa;
+  flex: 0 0 auto;
+}
+
+.avatar{
+  width: 100%;
+  height: 100%;
+  object-fit: cover;             /* обрезает, чтобы заполнить круг */
+  display: block;
+}
+.profile-name{
+  margin: 0 0 4px;
+  color: #244f45;
+  font-size: 22px;
+}
+
+.muted{
+  margin: 0;
+  color: #6f8f87;
+  font-size: 13px;
+}
+
+.actions{
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.file-input{
+  display: none;
+}
+
+/* вторичная кнопка в стиле как у тебя на главной */
+.btn-secondary{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.80);
+  border: 1px solid rgba(143,197,181,0.55);
+  color: #355f55;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.btn-secondary:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(30, 90, 70, 0.10);
+  background: rgba(255,255,255,0.95);
+}
+
+.status{
+  margin-top: 8px;
+}
+
+.profile-grid{
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.field{
+  border: 1px solid rgba(215,230,225,1);
+  border-radius: 16px;
+  padding: 12px 12px;
+  background: rgba(247,251,250,0.9);
+}
+
+.label{
+  font-size: 12px;
+  color: #6f8f87;
+  margin-bottom: 6px;
+}
+
+.value{
+  font-size: 14px;
+  color: #244f45;
+  font-weight: 600;
+}
+.value-input{
+  width: 100%;
+  border: 1px solid rgba(215,230,225,1);
+  border-radius: 12px;
+  padding: 10px 10px;
+  font-size: 14px;
+  color: #244f45;
+  font-weight: 600;
+  background: rgba(255,255,255,0.75);
+  outline: none;
+}
+
+.value-input:disabled{
+  background: rgba(247,251,250,0.0);
+  border-color: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.value-input:focus{
+  box-shadow: 0 0 0 3px rgba(143,197,181,0.25);
+}
+/* По умолчанию — показываем текст, скрываем инпуты */
+.edit-only { display: none; }
+.value-text { display: block; }
+
+/* В режиме редактирования — наоборот */
+#profileForm.editing .edit-only { display: inline-flex; }
+#profileForm.editing input.edit-only { display: block; }
+#profileForm.editing .value-text { display: none; }
+
+/* Кнопки внизу формы (чтоб выглядели аккуратнее) */
+#profileForm .actions{
+  margin-top: 6px;
+  justify-content: flex-start;
+}
+
+#profileForm input.value-input{
+  display: none;
+}
+#profileForm.editing input.value-input{
+  display: block;
+}
+
+
+@media (max-width: 900px){
+  .profile-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px){
+  .page.profile{ padding: 18px 16px 40px; }
+  .profile-top{ grid-template-columns: 1fr; }
+  .avatar-wrap{ width: 110px; height: 110px; }
+  .profile-grid{ grid-template-columns: 1fr; }
+}

@@ -1,0 +1,388 @@
+/* =========================
+   Catalog page (scoped)
+   Работает ВМЕСТЕ с css.css
+   Не трогает body/.page глобально
+   ========================= */
+
+.page .catalog{
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.page .catalog-head{
+  margin-bottom: 14px;
+}
+
+/* h1/hint уже есть в css.css, но на всякий случай можно слегка уточнить */
+.page .catalog h1{
+  margin: 0 0 8px;
+  font-size: 26px;
+  color: #355f55;
+}
+.page .catalog .hint{
+  margin: 0;
+}
+
+/* GRID */
+.page .catalog .grid{
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 980px){
+  .page .catalog .grid{
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px){
+  .page .catalog .grid{
+    grid-template-columns: 1fr;
+  }
+}
+
+/* CARD */
+.page .catalog .psy-card{
+  background: #fff;
+  border: 1px solid #dfeee8;
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 10px 30px rgba(30, 90, 70, 0.06);
+  display: grid;
+  gap: 12px;
+}
+
+.page .catalog .psy-top{
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.page .catalog .psy-avatar{
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #d7e6e1;
+  background: #f7fbfa;
+}
+
+.page .catalog .psy-name{
+  font-weight: 700;
+  color: #2f5f55;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.page .catalog .psy-meta{
+  margin-top: 6px;
+  font-size: 13px;
+  color: #6f8f87;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.page .catalog .dot{ opacity: .6; }
+
+.page .catalog .psy-edu{
+  margin-top: 6px;
+  font-size: 13px;
+  color: #567a70;
+}
+
+/* ACTIONS */
+.page .catalog .psy-actions{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: stretch; /* важно: одинаковая высота */
+}
+
+
+@media (max-width: 420px){
+  .page .catalog .psy-actions{
+    grid-template-columns: 1fr;
+  }
+}
+/* Кнопки — локально для каталога, не трогаем глобальную .btn */
+.page .catalog .btn-primary,
+.page .catalog .btn-secondary{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 40px;     /* вместо height */
+  padding: 10px 12px;   /* чтобы 2 строки помещались */
+  border-radius: 14px;
+
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+
+  white-space: normal;   /* разрешаем перенос */
+  word-break: break-word;
+
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease;
+  border: none;
+}
+
+.page .catalog .btn-primary{
+  background: linear-gradient(180deg, #8fc5b5, #79b3a3);
+  color: #fff;
+}
+
+.page .catalog .btn-secondary{
+  background: #f4fbf8;
+  color: #2f5f55;
+  border: 1px solid #d7e6e1;
+}
+
+.page .catalog .btn-primary:hover,
+.page .catalog .btn-secondary:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(60, 120, 100, 0.18);
+}
+
+.page .catalog .muted{
+  color: #6f8f87;
+  margin-top: 14px;
+}
+
+/* =========================
+   MODAL: "Подробнее" (#psyModal)
+   ========================= */
+#psyModal.modal{
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+}
+
+#psyModal .modal-backdrop{
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 35, 30, 0.35);
+  backdrop-filter: blur(2px);
+}
+
+#psyModal .modal-card{
+  position: relative;
+  width: min(720px, calc(100% - 24px));
+  margin: 60px auto;
+  background: #fff;
+  border-radius: 18px;
+  border: 1px solid #dfeee8;
+  box-shadow: 0 20px 60px rgba(0,0,0,.18);
+  overflow: hidden;
+  max-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+}
+
+#psyModal .modal-head{
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e6f2ee;
+}
+
+#psyModal .modal-title{
+  font-weight: 800;
+  color: #2f5f55;
+}
+
+#psyModal .modal-close{
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+  color: #6f8f87;
+}
+
+#psyModal .modal-body{
+  padding: 16px;
+  overflow: auto;
+}
+
+#psyModal .modal-top{
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+
+#psyModal .modal-avatar{
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #d7e6e1;
+  background: #f7fbfa;
+}
+
+#psyModal .modal-name{
+  font-size: 18px;
+  font-weight: 800;
+  color: #2f5f55;
+}
+
+#psyModal .modal-meta{
+  margin-top: 6px;
+  font-size: 13px;
+  color: #6f8f87;
+}
+
+#psyModal .modal-edu{
+  margin-top: 6px;
+  font-size: 13px;
+  color: #567a70;
+}
+
+#psyModal .modal-grid{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 10px;
+}
+/* ===== Кнопки внутри модалки "Подробнее" (#psyModal) ===== */
+#psyModal .btn-primary,
+#psyModal .btn-secondary{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 40px;
+  padding: 10px 14px;
+  border-radius: 14px;
+
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+
+  white-space: normal;
+  word-break: break-word;
+
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease;
+  border: none;
+}
+
+#psyModal .btn-primary{
+  background: linear-gradient(180deg, #8fc5b5, #79b3a3);
+  color: #fff;
+}
+
+#psyModal .btn-secondary{
+  background: #f4fbf8;
+  color: #2f5f55;
+  border: 1px solid #d7e6e1;
+}
+
+#psyModal .btn-primary:hover,
+#psyModal .btn-secondary:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(60, 120, 100, 0.18);
+}
+
+/* чтобы кнопки внизу модалки не “ломались” на узких экранах */
+#psyModal .modal-actions{
+  flex-wrap: wrap;
+}
+#psyModal .modal-actions .btn-primary,
+#psyModal .modal-actions .btn-secondary{
+  flex: 0 0 auto;
+}
+@media (max-width: 520px){
+  #psyModal .modal-actions .btn-primary,
+  #psyModal .modal-actions .btn-secondary{
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px){
+  #psyModal .modal-grid{ grid-template-columns: 1fr; }
+  #psyModal .modal-top{ grid-template-columns: 72px 1fr; }
+  #psyModal .modal-card{ margin: 16px auto; max-height: calc(100vh - 32px); }
+}
+
+#psyModal .modal-field .label{
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #567a70;
+}
+#psyModal .modal-field .value{
+  padding: 10px 12px;
+  border: 1px solid #d7e6e1;
+  border-radius: 12px;
+  background: #fdfefe;
+  font-size: 14px;
+}
+
+#psyModal .docs-list{ display: grid; gap: 8px; }
+#psyModal .doc-row{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #dfeee8;
+  border-radius: 12px;
+  background: #fff;
+}
+#psyModal .doc-link{
+  color: #5fa394;
+  text-decoration: none;
+  font-weight: 600;
+}
+#psyModal .doc-link:hover{ text-decoration: underline; }
+
+#psyModal .modal-actions{
+  padding: 14px 16px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  border-top: 1px solid #e6f2ee;
+  flex: 0 0 auto;
+}
+
+/* =========================
+   MODAL-OVERLAY: анкета/бронь
+   ========================= */
+.modal-overlay{
+  display:none;
+  position: fixed;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(20,35,30,.35);
+  backdrop-filter: blur(2px);
+  z-index: 10000;
+}
+.modal-overlay.open{ display:flex; }
+
+.modal-overlay .modal-card{
+  width: min(720px, calc(100% - 24px));
+  background: #fff;
+  border-radius: 18px;
+  border: 1px solid #dfeee8;
+  box-shadow: 0 20px 60px rgba(0,0,0,.18);
+  padding: 18px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+@media (max-width: 640px){
+  .modal-overlay{ padding: 12px; }
+  .modal-overlay .modal-card{ width: 100%; }
+}

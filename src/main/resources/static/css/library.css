@@ -1,0 +1,403 @@
+/* =========================
+   library.css (responsive)
+   ========================= */
+
+* { box-sizing: border-box; }
+
+/* контейнер страницы */
+.page{
+  max-width: 980px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+/* верхняя панель */
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap: 12px;
+  margin: 18px 0 14px;
+}
+
+.page-title{
+  margin: 0;
+  font-size: 22px;
+  color: #355f55;
+  line-height: 1.15;
+}
+
+/* список карточек */
+.list{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+/* карточка публикации */
+.pub-card{
+  position: relative;
+  background:#fff;
+  border: 1px solid #d7e6e1;
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 10px 30px rgba(30, 90, 70, 0.06);
+}
+
+/* заголовок */
+.pub-title{
+  font-size: 18px;
+  font-weight: 800;
+  margin: 0;
+  color: #2f5f55;
+
+  /* чтобы длинные заголовки не ломали верстку */
+  overflow-wrap: anywhere;
+}
+
+/* мета */
+.meta{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  color:#6f8f87;
+  font-size:13px;
+  margin-top:6px;
+
+  overflow-wrap: anywhere;
+}
+
+.tag{
+  background:#eef7f4;
+  border:1px solid #d7e6e1;
+  padding:3px 8px;
+  border-radius:999px;
+  color:#567a70;
+  font-weight:600;
+}
+
+/* текст публикации */
+.pub-text{
+  white-space:pre-wrap;
+  margin-top:10px;
+  line-height:1.45;
+  overflow-wrap: anywhere;
+}
+
+/* пусто */
+.empty{
+  padding:18px;
+  border:1px dashed #bfe3d7;
+  border-radius:16px;
+  color:#6f8f87;
+  background:#fff;
+}
+
+/* кнопка "создать" */
+.create-btn{
+  width: auto;
+  margin-top: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+}
+
+/* действия автора/админа */
+.pub-actions{
+  display:flex;
+  gap:10px;
+  margin-top:12px;
+  align-items:center;
+  flex-wrap: wrap;
+}
+
+.pub-actions .btn{
+  width:auto;
+  margin-top:0;
+}
+
+/* =========================
+   Кнопка "Пожаловаться"
+   ========================= */
+.complaint-btn{
+  position: absolute;
+  top: 12px;
+  right: 12px;
+
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #d7e6e1;
+  background: #fff;
+  color: #2f5f55;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  opacity: .88;
+  transition: transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+}
+
+.complaint-btn:hover{
+  opacity: 1;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(60, 120, 100, 0.12);
+}
+
+.complaint-btn:active{
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+/* =========================
+   Toast
+   ========================= */
+#toast{
+  position: fixed;
+  top: 86px;
+  right: 18px;
+  z-index: 9999;
+
+  min-width: 260px;
+  max-width: min(420px, calc(100vw - 36px));
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.12);
+}
+
+#toast.ok{
+  background:#eaf6f1;
+  border:1px solid #bfe3d7;
+  color:#2f6b58;
+}
+
+#toast.error{
+  background:#fdecec;
+  border:1px solid #f5bcbc;
+  color:#8a3b3b;
+}
+
+/* =========================
+   Modal
+   ========================= */
+.modal-overlay{
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 35, 30, 0.35);
+  backdrop-filter: blur(2px);
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.modal-card{
+  width: min(640px, 100%);
+  background: #fff;
+  border-radius: 18px;
+  border: 1px solid #dfeee8;
+  box-shadow: 0 20px 60px rgba(0,0,0,.18);
+  overflow: hidden;
+}
+
+.modal-head{
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e6f2ee;
+}
+
+.modal-title{
+  font-weight: 800;
+  color: #2f5f55;
+}
+
+.modal-close{
+  border: none;
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+  color: #6f8f87;
+}
+
+.modal-body{
+  padding: 16px;
+}
+
+.modal-body textarea{
+  min-height: 140px;
+}
+
+.modal-actions{
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.modal-actions .btn,
+.modal-actions .btn-secondary{
+  margin-top: 0;
+  width: auto;
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+
+/* =========================
+   ADMIN PANEL inside card
+   ========================= */
+.panel{
+  background:#fff;
+  border:1px solid #d7e6e1;
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.panel-head{
+  gap: 10px;
+}
+
+.badge{
+  background:#eef7f4;
+  border:1px solid #d7e6e1;
+  padding:3px 10px;
+  border-radius:999px;
+  color:#567a70;
+  font-weight:700;
+  font-size: 12px;
+}
+
+/* строки жалоб */
+.panel .row{
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  padding: 10px 10px;
+  border: 1px solid #e6f2ee;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+
+.row-meta{
+  color: #6f8f87;
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.row-text{
+  margin-top: 6px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.status{
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  border: 1px solid #d7e6e1;
+  background: #f4fbf8;
+  color: #2f5f55;
+}
+
+.status-open{
+  background:#fff7e8;
+  border-color:#f3d19c;
+  color:#8a5a10;
+}
+
+.status-done{
+  background:#eaf6f1;
+  border-color:#bfe3d7;
+  color:#2f6b58;
+}
+
+/* маленькая кнопка "Решить" */
+.btn-mini{
+  padding: 8px 10px;
+  border-radius: 12px;
+  min-height: 36px;
+}
+
+/* =========================
+   RESPONSIVE
+   ========================= */
+@media (max-width: 820px){
+  .page{
+    margin: 16px auto;
+  }
+  .pub-card{
+    padding: 14px;
+  }
+}
+
+@media (max-width: 640px){
+  .page{
+    padding: 0 12px;
+  }
+
+  .topbar{
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-title{
+    font-size: 20px;
+  }
+
+  /* кнопка создать на всю ширину */
+  .topbar .create-btn{
+    width: 100%;
+    text-align: center;
+  }
+
+  /* actions в две колонки */
+  .pub-actions{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .pub-actions .btn{
+    width: 100%;
+  }
+
+  /* "Пожаловаться" не перекрывает карточку */
+  .complaint-btn{
+    position: static;
+    margin-top: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    opacity: 1;
+  }
+
+  /* жалобы — одна колонка */
+  .panel .row{
+    grid-template-columns: 1fr;
+  }
+
+  .modal-actions .btn,
+  .modal-actions .btn-secondary{
+    width: 100%;
+  }
+
+  /* toast вниз и по центру */
+  #toast{
+    top: auto;
+    right: 12px;
+    left: 12px;
+    bottom: 14px;
+    max-width: none;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 420px){
+  /* actions в одну колонку */
+  .pub-actions{
+    grid-template-columns: 1fr;
+  }
+}

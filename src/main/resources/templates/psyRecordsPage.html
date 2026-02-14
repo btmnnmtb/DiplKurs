@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Записи ко мне</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}" />
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/appointments.css}" />
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<main class="page">
+    <section class="card appointments">
+
+        <div class="appointments-head">
+            <h1>Записи ко мне</h1>
+            <p class="hint">Здесь показаны ближайшие записи студентов. Вы можете переносить, смотреть анкеты и отправлять жалобы.</p>
+        </div>
+
+        <div class="appointments-list">
+
+            <!-- пусто -->
+            <div class="appt-empty" th:if="${#lists.isEmpty(records)}">
+                <div class="appt-empty-title">Пока нет записей</div>
+                <div class="hint">Когда студент запишется к вам, запись появится здесь.</div>
+            </div>
+
+            <!-- список -->
+            <article class="appt" th:each="rec : ${records}">
+                <div class="appt-left">
+                    <div class="appt-avatar" aria-hidden="true">
+                        <img class="avatar"
+                             th:src="${(rec.student != null and rec.student.avatarFile != null)
+                    ? '/api/files/' + rec.student.avatarFile.id
+                    : '/images/default-avatar.png'}"
+                             alt="Аватар студента">
+                    </div>
+
+                    <div class="appt-info">
+                        <div class="appt-topline">
+              <span class="appt-time"
+                    th:text="${#temporals.format(
+                      rec.slot.startAt.atZoneSameInstant(T(java.time.ZoneId).of('Europe/Moscow')),
+                      'EEE, d MMM • HH:mm'
+                    )}">
+              </span>
+
+                            <span class="appt-status appt-status--ok"
+                                  th:text="${rec.status.name}">
+              </span>
+                        </div>
+
+                        <div class="appt-name">
+              <span th:text="${rec.student != null ?
+                  ((rec.student.surname?:'') + ' ' + (rec.student.name?:'') + ' ' + (rec.student.midlename?:''))
+                  : '—'}"></span>
+                        </div>
+
+                        <div class="appt-place"
+                             th:text="'Место: ' + ${rec.location.name}">
+                            Место: ...
+                        </div>
+
+                        <div class="appt-meta">
+                            <span class="appt-chip">60 минут</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- КНОПКИ ПЕРЕНОС / АНКЕТА (как было) -->
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="btn btn-outline"
+                            type="button"
+                            th:attr="data-rec-id=${rec.id}">
+                        Перенести
+                    </button>
+
+                    <button class="btn btn-outline"
+                            type="button"
+                            th:attr="data-form-rec-id=${rec.id}">
+                        Анкета
+                    </button>
+                </div>
+
+                <!-- действия: слева жалоба, справа отмена -->
+                <div class="appt-actions" style="grid-template-columns: 1fr 1fr;">
+                    <button class="btn btn-outline"
+                            type="button"
+                            th:attr="data-complaint-rec-id=${rec.id},
+                           data-student-name=${rec.student != null ? (rec.student.surname + ' ' + rec.student.name) : '—'}">
+                        Пожаловаться
+                    </button>
+
+                    <form th:action="@{'/psy/records/' + ${rec.id} + '/cancel'}" method="post">
+                        <button class="btn btn-danger" type="submit">Отменить</button>
+                    </form>
+                </div>
+
+            </article>
+
+        </div>
+    </section>
+</main>
+
+<!-- ================= MODAL: reschedule (как было) ================= -->
+<div class="modal-backdrop" id="rescheduleBackdrop" hidden></div>
+
+<div class="modal" id="rescheduleModal" role="dialog" aria-modal="true" aria-labelledby="rescheduleTitle" hidden>
+    <div class="modal-card">
+        <div class="modal-head">
+            <h2 id="rescheduleTitle">Перенести запись</h2>
+            <button class="modal-close" type="button" id="rescheduleClose" aria-label="Закрыть">×</button>
+        </div>
+
+        <div class="modal-body">
+            <p class="hint" id="rescheduleHint">Выберите новое время.</p>
+
+            <label class="modal-label" for="newSlotSelect">Свободные слоты</label>
+            <select id="newSlotSelect" class="modal-select">
+                <option value="">Загрузка...</option>
+            </select>
+
+            <div class="modal-error" id="rescheduleError" hidden></div>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-outline" type="button" id="rescheduleCancelBtn">Отмена</button>
+
+            <form id="rescheduleForm" method="post">
+                <input type="hidden" name="newSlotId" id="newSlotIdInput">
+                <button class="btn" type="submit" id="rescheduleSubmitBtn" disabled>Перенести</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ================= МОДАЛКА АНКЕТЫ (просмотр) ================= -->
+<div id="formModal" class="modal-overlay">
+    <div class="modal-card form-card" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+        <div class="modal-head">
+            <h2 class="modal-title" id="formTitle">Анкета студента</h2>
+            <button class="modal-close" type="button" onclick="closeFormModal()" aria-label="Закрыть">×</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="muted" style="margin:0 0 12px;">
+                Студент: <b id="fmStudentName">—</b>
+            </div>
+
+            <div id="fmError" class="modal-error" style="display:none;"></div>
+
+            <div class="field">
+                <label class="label">Проблема</label>
+                <textarea id="fmProblems" class="input textarea" readonly></textarea>
+            </div>
+
+            <div class="form-grid">
+                <div class="field">
+                    <label class="label">Как давно проблема</label>
+                    <input id="fmDuration" class="input" readonly />
+                </div>
+
+                <div class="field">
+                    <label class="label">Влияние на учёбу (0–10)</label>
+                    <input id="fmImpactStudy" class="input" readonly />
+                </div>
+
+                <div class="field">
+                    <label class="label">Влияние на сон (0–10)</label>
+                    <input id="fmImpactSleep" class="input" readonly />
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn btn-outline" onclick="closeFormModal()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= МОДАЛКА ЖАЛОБЫ ================= -->
+<div id="complaintModal" class="modal-overlay">
+    <div class="modal-card complaint-card" role="dialog" aria-modal="true" aria-labelledby="complaintTitle">
+        <div class="modal-head">
+            <h2 class="modal-title" id="complaintTitle">Жалоба на студента</h2>
+            <button class="modal-close" type="button" onclick="closeComplaintModal()" aria-label="Закрыть">×</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="muted" style="margin:0 0 12px;">
+                Студент: <b id="cmStudentName">—</b>
+            </div>
+
+            <div id="cmError" class="modal-error" style="display:none;"></div>
+
+            <div class="field">
+                <label class="label">Причина</label>
+                <textarea id="complaintText" class="input textarea" placeholder="Опишите причину жалобы..."></textarea>
+            </div>
+
+            <div id="complaintMsg" class="muted" style="margin-top:8px; display:none;"></div>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn btn-outline" onclick="closeComplaintModal()">Отмена</button>
+            <button type="button" class="btn btn-outline" id="sendComplaintBtn">Отправить</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= JS: RESCHEDULE (как было) ================= -->
+<script>
+    (function () {
+      const modal = document.getElementById('rescheduleModal');
+      const backdrop = document.getElementById('rescheduleBackdrop');
+      const closeBtn = document.getElementById('rescheduleClose');
+      const cancelBtn = document.getElementById('rescheduleCancelBtn');
+
+      const select = document.getElementById('newSlotSelect');
+      const errorBox = document.getElementById('rescheduleError');
+
+      const form = document.getElementById('rescheduleForm');
+      const newSlotIdInput = document.getElementById('newSlotIdInput');
+      const submitBtn = document.getElementById('rescheduleSubmitBtn');
+
+      let currentRecId = null;
+
+      function openModal() {
+        modal.hidden = false;
+        backdrop.hidden = false;
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal() {
+        modal.hidden = true;
+        backdrop.hidden = true;
+        document.body.style.overflow = '';
+        currentRecId = null;
+
+        select.innerHTML = '<option value="">Загрузка...</option>';
+        errorBox.hidden = true;
+        errorBox.textContent = '';
+        submitBtn.disabled = true;
+        newSlotIdInput.value = '';
+      }
+
+      async function loadSlots(recId) {
+        try {
+          errorBox.hidden = true;
+          select.innerHTML = '<option value="">Загрузка...</option>';
+          submitBtn.disabled = true;
+
+          const resp = await fetch(`/psy/records/${recId}/available-slots`, { headers: { 'Accept': 'application/json' } });
+          if (!resp.ok) throw new Error('Не удалось загрузить слоты');
+
+          const slots = await resp.json(); // [{id, label}]
+          if (!Array.isArray(slots) || slots.length === 0) {
+            select.innerHTML = '<option value="">Нет свободных слотов</option>';
+            return;
+          }
+
+          select.innerHTML = '<option value="">— выберите время —</option>';
+          for (const s of slots) {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.label;
+            select.appendChild(opt);
+          }
+        } catch (e) {
+          select.innerHTML = '<option value="">Ошибка загрузки</option>';
+          errorBox.textContent = e.message || 'Ошибка';
+          errorBox.hidden = false;
+        }
+      }
+
+      document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-rec-id]');
+        if (!btn) return;
+
+        currentRecId = btn.getAttribute('data-rec-id');
+        form.action = `/psy/records/${currentRecId}/reschedule`;
+
+        openModal();
+        await loadSlots(currentRecId);
+      });
+
+      select.addEventListener('change', () => {
+        const val = select.value;
+        newSlotIdInput.value = val;
+        submitBtn.disabled = !val;
+      });
+
+      closeBtn.addEventListener('click', closeModal);
+      cancelBtn.addEventListener('click', closeModal);
+      backdrop.addEventListener('click', closeModal);
+      document.addEventListener('keydown', (e) => {
+        if (!modal.hidden && e.key === 'Escape') closeModal();
+      });
+    })();
+</script>
+
+<!-- ================= JS: FORM (анкета) ================= -->
+<script>
+    const formModal = document.getElementById('formModal');
+
+    function openFormModal(){
+      formModal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeFormModal(){
+      formModal.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    window.closeFormModal = closeFormModal;
+
+    formModal?.addEventListener('click', (e)=>{
+      if(e.target === formModal) closeFormModal();
+    });
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'Escape' && formModal?.classList.contains('open')) closeFormModal();
+    });
+
+    function setFormError(msg){
+      const box = document.getElementById('fmError');
+      if(!msg){
+        box.style.display = 'none';
+        box.textContent = '';
+      } else {
+        box.style.display = 'block';
+        box.textContent = msg;
+      }
+    }
+
+    const DURATION_LABELS = {
+      less_week: 'Менее недели',
+      '1_3_months': '1–3 месяца',
+      more_3_months: 'Более 3 месяцев'
+    };
+
+    async function loadFormByRecord(recId, studentName){
+      document.getElementById('fmStudentName').textContent = studentName || '—';
+      document.getElementById('fmProblems').value = '';
+      document.getElementById('fmDuration').value = '';
+      document.getElementById('fmImpactStudy').value = '';
+      document.getElementById('fmImpactSleep').value = '';
+      setFormError(null);
+
+      openFormModal();
+
+      try{
+        const res = await fetch(`/psy/records/${recId}/form-data`, { headers: { 'Accept':'application/json' } });
+
+        if(res.status === 404){
+          setFormError('Анкета не заполнена');
+          return;
+        }
+        if(!res.ok){
+          setFormError('Не удалось загрузить анкету: ' + res.status);
+          return;
+        }
+
+        const d = await res.json();
+        document.getElementById('fmProblems').value = d.problems ?? '';
+        document.getElementById('fmDuration').value =
+          DURATION_LABELS[d.problemDuration] || (d.problemDuration ?? '');
+        document.getElementById('fmImpactStudy').value = (d.impactStudy ?? '');
+        document.getElementById('fmImpactSleep').value = (d.impactSleep ?? '');
+      }catch(e){
+        setFormError('Ошибка соединения');
+      }
+    }
+
+    document.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button[data-form-rec-id]');
+      if(!btn) return;
+
+      const recId = btn.getAttribute('data-form-rec-id');
+      const card = btn.closest('.appt');
+      const studentName = card?.querySelector('.appt-name span')?.textContent?.trim() || '—';
+
+      loadFormByRecord(recId, studentName);
+    });
+</script>
+
+<!-- ================= JS: COMPLAINT ================= -->
+<script>
+    let currentComplaintRecId = null;
+
+    const complaintModal = document.getElementById('complaintModal');
+
+    function openComplaintModal(){
+      complaintModal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeComplaintModal(){
+      complaintModal.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    window.closeComplaintModal = closeComplaintModal;
+
+    complaintModal?.addEventListener('click', (e)=>{
+      if(e.target === complaintModal) closeComplaintModal();
+    });
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'Escape' && complaintModal?.classList.contains('open')) closeComplaintModal();
+    });
+
+    function setComplaintError(msg){
+      const el = document.getElementById('cmError');
+      if(!msg){
+        el.style.display = 'none';
+        el.textContent = '';
+      } else {
+        el.style.display = 'block';
+        el.textContent = msg;
+      }
+    }
+
+    document.addEventListener('click', (e)=>{
+      const btn = e.target.closest('[data-complaint-rec-id]');
+      if(!btn) return;
+
+      currentComplaintRecId = btn.dataset.complaintRecId;
+      document.getElementById('cmStudentName').textContent = btn.dataset.studentName || '—';
+      document.getElementById('complaintText').value = '';
+      document.getElementById('complaintMsg').style.display = 'none';
+      setComplaintError(null);
+
+      openComplaintModal();
+    });
+
+    document.getElementById('sendComplaintBtn')?.addEventListener('click', async ()=>{
+      const txt = (document.getElementById('complaintText')?.value || '').trim();
+      if(!txt){
+        setComplaintError('Введите текст жалобы');
+        return;
+      }
+
+      const btn = document.getElementById('sendComplaintBtn');
+      btn.disabled = true;
+
+      try{
+        const res = await fetch(`/psy/records/${currentComplaintRecId}/complaints`, {
+          method: 'POST',
+          headers: { 'Content-Type':'application/json', 'Accept':'application/json' },
+          body: JSON.stringify({ complaintText: txt })
+        });
+
+        if(!res.ok){
+          setComplaintError('Не удалось отправить: ' + res.status);
+          return;
+        }
+
+        setComplaintError(null);
+        document.getElementById('complaintMsg').style.display = 'block';
+        document.getElementById('complaintMsg').textContent = 'Жалоба отправлена';
+        setTimeout(()=> closeComplaintModal(), 600);
+
+      }catch(e){
+        setComplaintError('Ошибка соединения');
+      }finally{
+        btn.disabled = false;
+      }
+    });
+</script>
+
+</body>
+</html>

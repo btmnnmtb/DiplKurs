@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Админ — Пользователи</title>
+
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/adminUsers.css}">
+
+
+</head>
+
+<body th:attr="data-role=${roles}">
+<div th:replace="~{fragments :: headerFragment(${roles}, ${displayName})}"></div>
+
+<main class="users-page">
+    <div class="users-head">
+        <h1 class="users-title">Пользователи</h1>
+        <input id="search" class="users-search" type="text" placeholder="Поиск по имени или почте…">
+    </div>
+
+    <div class="users-grid" id="usersGrid">
+        <div class="user-card"
+             th:each="u : ${users}"
+             th:attr="
+          data-id=${u.id},
+          data-name=${(u.surname != null ? u.surname : '') + ' ' + (u.name != null ? u.name : '') + ' ' + (u.midlename != null ? u.midlename : '')},
+          data-surname=${u.surname},
+          data-firstname=${u.name},
+          data-midlename=${u.midlename},
+          data-email=${u.email},
+          data-role=${u.role_id != null ? u.role_id.roleName : ''},
+          data-avatar=${u.avatarFile != null ? '/api/files/' + u.avatarFile.id : '/images/default-avatar.png'},
+          data-phone=${u.phone},
+          data-age=${u.age},
+          data-status-name=${u.status_id != null ? u.status_id.statusUsersName : ''},
+         data-status-id=${u.status_id != null ? u.status_id.id : ''}">
+
+            <img class="user-ava"
+                 th:src="${u.avatarFile != null ? '/api/files/' + u.avatarFile.id : '/images/default-avatar.png'}"
+                 alt="Аватар">
+
+            <div class="user-main">
+                <p class="user-name"
+                   th:text="${(u.surname != null ? u.surname : '') + ' ' + (u.name != null ? u.name : '') + ' ' + (u.midlename != null ? u.midlename : '')}">
+                    ФИО
+                </p>
+
+                <p class="user-email" th:text="${u.email}">email</p>
+
+                <div class="user-badges">
+          <span class="badge role"
+                th:text="${u.role_id != null ? u.role_id.roleName : 'Без роли'}">Роль</span>
+                </div>
+
+                <div class="user-actions">
+
+                    <!-- Психолог: можно редактировать -->
+                    <button class="btn-sm btn-outline"
+                            type="button"
+                            data-open-edit
+                            th:if="${u.role_id != null and u.role_id.roleName == 'Психолог'}">
+                        Подробнее / Редактировать
+                    </button>
+
+                    <button class="btn-sm btn-outline"
+                            type="button"
+                            data-open-view
+                            th:if="${u.role_id == null or u.role_id.roleName != 'Психолог'}">
+                        Подробнее
+                    </button>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ================== МОДАЛКА РЕДАКТИРОВАНИЯ (универсальная) ================== -->
+<div id="editModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" data-close-edit></div>
+
+    <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-head">
+            <div class="modal-title">Редактирование пользователя</div>
+            <button class="modal-close" type="button" data-close-edit>✕</button>
+        </div>
+
+        <!-- ВАЖНО: action ведёт на MVC endpoint (не API) -->
+        <form class="modal-body" method="post" th:action="@{/admin/users/update}">
+            <input type="hidden" name="userId" id="fUserId"/>
+
+            <div class="modal-top">
+                <img id="fAvatar" class="modal-avatar" src="/images/default-avatar.png" alt="Аватар">
+                <div>
+                    <div id="fTitle" class="modal-name">—</div>
+                    <div id="fEmailText" class="modal-meta">—</div>
+                    <div id="fRoleText" class="modal-edu">—</div>
+                </div>
+            </div>
+
+            <div class="section-title">Общие данные</div>
+            <div class="modal-grid">
+                <div class="modal-field">
+                    <div class="label">Фамилия</div>
+                    <input name="surname" id="fSurname" required>
+                </div>
+
+                <div class="modal-field">
+                    <div class="label">Имя</div>
+                    <input name="name" id="fName" required>
+                </div>
+
+                <div class="modal-field">
+                    <div class="label">Отчество</div>
+                    <input name="midlename" id="fMidlename">
+                </div>
+
+                <div class="modal-field">
+                    <div class="label">Возраст</div>
+                    <input type="number" min="1" max="120" name="age" id="fAge" required>
+                </div>
+
+                <div class="modal-field">
+                    <div class="label">Телефон</div>
+                    <input name="phone" id="fPhone">
+                </div>
+
+                <div class="modal-field">
+                    <div class="label">Статус</div>
+                    <select name="userStatusId" id="fStatusId" required>
+                        <option th:each="s : ${allStatuses}"
+                                th:value="${s.id}"
+                                th:text="${s.statusUsersName}">
+                        </option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- блок психолога -->
+            <div id="psyBlock" class="hidden">
+                <div class="section-title">Психолог</div>
+
+                <div class="modal-grid">
+                    <div class="modal-field">
+                        <div class="label">Стаж (лет)</div>
+                        <input type="number" step="0.1" min="0" max="99.9"
+                               name="workExperience" id="fWorkExp">
+                    </div>
+
+                    <div class="modal-field">
+                        <div class="label">Образование</div>
+                        <select name="educationId" id="fEduId">
+                            <option value="">—</option>
+                            <option th:each="e : ${education}"
+                                    th:value="${e.id}"
+                                    th:text="${e.name}">
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-field" style="margin-top:12px;">
+                    <div class="label">Документы</div>
+                    <div id="fDocs" class="value" style="padding:0;border:none;background:transparent;">
+                        <div style="font-size:13px;color:#6f8f87;">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-sm" type="submit">Сохранить</button>
+                <button class="btn-sm btn-outline" type="button" data-close-edit>Закрыть</button>
+            </div>
+        </form>
+
+    </div>
+</div>
+<!-- ================== МОДАЛКА: только статус (НЕ психолог) ================== -->
+<div id="statusModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" data-close-status></div>
+
+    <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-head">
+            <div class="modal-title">Смена статуса</div>
+            <button class="modal-close" type="button" data-close-status>✕</button>
+        </div>
+
+        <form class="modal-body" method="post" th:action="@{/admin/users/status}">
+            <input type="hidden" name="userId" id="sUserId"/>
+
+            <div class="modal-top">
+                <img id="sAvatar" class="modal-avatar" src="/images/default-avatar.png" alt="Аватар">
+                <div>
+                    <div id="sTitle" class="modal-name">—</div>
+                    <div id="sEmailText" class="modal-meta">—</div>
+                    <div id="sRoleText" class="modal-edu">—</div>
+                </div>
+            </div>
+
+            <div class="modal-grid">
+                <div class="modal-field" style="grid-column:1/-1;">
+                    <div class="label">Статус</div>
+                    <select name="userStatusId" id="sStatusId" required>
+                        <option th:each="st : ${allStatuses}"
+                                th:value="${st.id}"
+                                th:text="${st.statusUsersName}">
+                        </option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-sm" type="submit">Сохранить</button>
+                <button class="btn-sm btn-outline" type="button" data-close-status>Закрыть</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+
+<script>
+    // ---------- Search ----------
+    document.getElementById('search')?.addEventListener('input', (e) => {
+      const q = (e.target.value || '').toLowerCase().trim();
+      const grid = document.getElementById('usersGrid');
+      [...grid.children].forEach(card => {
+        const name = (card.dataset.name || '').toLowerCase();
+        const email = (card.dataset.email || '').toLowerCase();
+        card.style.display = (name.includes(q) || email.includes(q)) ? '' : 'none';
+      });
+    });
+</script>
+<script>
+  // ---------- Edit modal (психолог) ----------
+  const editModal = document.getElementById('editModal');
+  const psyBlock  = document.getElementById('psyBlock');
+
+  function openEditModal(){ editModal.classList.remove('hidden'); document.body.style.overflow='hidden'; }
+  function closeEditModal(){ editModal.classList.add('hidden'); document.body.style.overflow=''; }
+  editModal?.addEventListener('click', (e)=>{ if(e.target?.dataset.closeEdit!==undefined) closeEditModal(); });
+
+  // ---------- Status modal (не психолог) ----------
+  const statusModal = document.getElementById('statusModal');
+  function openStatusModal(){ statusModal.classList.remove('hidden'); document.body.style.overflow='hidden'; }
+  function closeStatusModal(){ statusModal.classList.add('hidden'); document.body.style.overflow=''; }
+  statusModal?.addEventListener('click', (e)=>{ if(e.target?.dataset.closeStatus!==undefined) closeStatusModal(); });
+
+  document.addEventListener('keydown', (e)=>{
+    if(e.key==='Escape'){
+      if(!editModal.classList.contains('hidden')) closeEditModal();
+      if(statusModal && !statusModal.classList.contains('hidden')) closeStatusModal();
+    }
+  });
+
+  async function loadPsyExtra(userId){
+    // тянем стаж и образование сразу
+    const res = await fetch(`/admin/psychologists/${userId}/extra`, { headers:{Accept:'application/json'} });
+    if(!res.ok) return null;
+    return await res.json();
+  }
+
+  async function fillEditFormFromCard(card) {
+    const id = card.dataset.id;
+    const role = (card.dataset.role || '').trim();
+
+    document.getElementById('fUserId').value = id || '';
+    document.getElementById('fAvatar').src = (card.dataset.avatar || '/images/default-avatar.png');
+
+    document.getElementById('fTitle').textContent = (card.dataset.name || '—').trim();
+    document.getElementById('fEmailText').textContent = card.dataset.email || '—';
+    document.getElementById('fRoleText').textContent = 'Роль: ' + (role || '—');
+
+    document.getElementById('fSurname').value = card.dataset.surname || '';
+    document.getElementById('fName').value = card.dataset.firstname || '';
+    document.getElementById('fMidlename').value = card.dataset.midlename || '';
+    document.getElementById('fAge').value = card.dataset.age || '';
+    document.getElementById('fPhone').value = card.dataset.phone || '';
+
+    const statusId = card.dataset.statusId || '';
+    const sel = document.getElementById('fStatusId');
+    if (statusId) sel.value = statusId;
+
+    // показываем блок психолога
+    const isPsychologist = role.toLowerCase().includes('психолог');
+    psyBlock.classList.toggle('hidden', !isPsychologist);
+
+    // ✅ сразу подтянуть стаж/образование
+    if(isPsychologist && id){
+      document.getElementById('fWorkExp').value = '';
+      document.getElementById('fEduId').value = '';
+
+      try{
+        const extra = await loadPsyExtra(id);
+        if(extra){
+  document.getElementById('fWorkExp').value = (extra.workExperience ?? '');
+  document.getElementById('fEduId').value = (extra.educationId ?? '');
+  renderDocs(extra.docs);
+} else {
+  renderDocs([]);
+}
+
+      } catch(e){}
+    }
+  }
+
+  function fillStatusFormFromCard(card){
+    const id = card.dataset.id;
+    const role = (card.dataset.role || '').trim();
+
+    document.getElementById('sUserId').value = id || '';
+    document.getElementById('sAvatar').src = (card.dataset.avatar || '/images/default-avatar.png');
+
+    document.getElementById('sTitle').textContent = (card.dataset.name || '—').trim();
+    document.getElementById('sEmailText').textContent = card.dataset.email || '—';
+    document.getElementById('sRoleText').textContent = 'Роль: ' + (role || '—');
+
+    const statusId = card.dataset.statusId || '';
+    const sel = document.getElementById('sStatusId');
+    if(statusId) sel.value = statusId;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-open-edit]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const card = btn.closest('.user-card');
+        await fillEditFormFromCard(card);
+        openEditModal();
+      });
+    });
+
+    document.querySelectorAll('[data-open-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.user-card');
+        fillStatusFormFromCard(card);
+        openStatusModal();
+      });
+    });
+  });
+    function escapeHtml(str){
+  return String(str ?? '')
+    .replaceAll('&','&amp;')
+    .replaceAll('<','&lt;')
+    .replaceAll('>','&gt;')
+    .replaceAll('"','&quot;')
+    .replaceAll("'","&#039;");
+}
+
+function renderDocs(docs){
+  const box = document.getElementById('fDocs');
+  if(!box) return;
+
+  if(!Array.isArray(docs) || !docs.length){
+    box.innerHTML = `<div class="docs-empty">Документов нет</div>`;
+    return;
+  }
+
+  box.innerHTML = `
+    <div class="docs-list">
+      ${docs.map(x => `
+        <div class="doc-item">
+          <span class="doc-name">${escapeHtml(x.typeName || 'Документ')}</span>
+          ${x.fileUrl ? `<a class="doc-link" href="${x.fileUrl}" target="_blank">Открыть</a>` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+
+</script>
+
+
+</body>
+</html>

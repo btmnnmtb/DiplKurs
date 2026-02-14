@@ -1,0 +1,88 @@
+/* контейнер как карточка */
+.panel{
+  max-width: 980px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #dfeee8;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(30, 90, 70, 0.06);
+  padding: 16px;
+}
+
+.panel-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding-bottom:12px;
+  border-bottom: 1px solid #e6f2ee;
+  margin-bottom: 12px;
+}
+
+.list{
+  display: grid;
+  gap: 12px;
+}
+
+/* ВАЖНО: перебиваем css.css где .row = grid */
+.panel .list .row{
+  display:flex !important;
+  grid-template-columns: none !important;
+  gap:16px;
+  align-items:center;
+  justify-content:space-between;
+  padding: 14px;
+  border: 1px solid #dfeee8;
+  border-radius: 16px;
+  background: #fff;
+}
+
+/* левый блок пусть занимает всё */
+.panel .list .row-left{
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.row-title{
+  font-weight: 800;
+  color: #2f5f55;
+  margin-bottom: 6px;
+}
+
+.row-meta{
+  font-size: 13px;
+  color:#6f8f87;
+  margin-bottom: 6px;
+}
+
+.row-text{
+  font-size: 13px;
+  color:#567a70;
+}
+
+.panel .list .row-actions{
+  flex: 0 0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  align-items:flex-end;
+  min-width: 170px;
+}
+
+/* не даём кнопкам растягиваться из-за .btn { width:100% } */
+.panel .list .row-actions button,
+.panel .list .row-actions .btn-primary,
+.panel .list .row-actions .btn-secondary{
+  width: auto !important;
+  margin-top: 0 !important;
+}
+
+/* формы не растягиваем */
+.panel .list .row-actions form{
+  width:auto;
+  margin:0;
+}
+
+/* модалка: скрыта пока нет .open */
+.modal{ display:none !important; }
+.modal.open{ display:block !important; }

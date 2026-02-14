@@ -1,0 +1,57 @@
+/* =========================
+   Auth page only (scoped)
+   НЕ ломает общий css.css
+   ========================= */
+
+.page.page-auth{
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+/* Карточка логина: переопределяем только размеры/отступы */
+.card.card-auth{
+  width: 100%;
+  max-width: 520px;
+  margin: 0;            /* вместо margin:0 auto из общего */
+}
+
+/* Чуть лучше читаемость на очень узких экранах */
+@media (max-width: 520px){
+  .card.card-auth{
+    padding: 18px 16px; /* общий css.css ставит 24/26 — уменьшаем */
+    border-radius: 18px;
+  }
+  .card.card-auth h1{
+    font-size: 22px;
+  }
+}
+
+/* actions в две строки на мобилке */
+.card.card-auth .auth-actions{
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 420px){
+  .card.card-auth .auth-actions{
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Чекбокс + текст аккуратнее */
+.card.card-auth .check{
+  line-height: 1.2;
+}
+
+/* Чтобы ссылка "забыли пароль" не уезжала */
+.card.card-auth .auth-actions a{
+  white-space: nowrap;
+}
+
+/* Более стабильная ширина полей на iOS */
+.card.card-auth input{
+  -webkit-appearance: none;
+}

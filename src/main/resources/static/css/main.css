@@ -1,0 +1,297 @@
+/* ===========================
+   Main page (SCOPED)
+   Работает вместе с css.css
+   НИЧЕГО глобально не ломает
+   =========================== */
+
+/* Контейнер главной: переопределяем общий .page { padding:24px } */
+.page.page-main{
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+}
+
+@media (max-width: 900px){
+  .page.page-main{
+    padding: 22px 18px 42px;
+  }
+}
+
+@media (max-width: 620px){
+  .page.page-main{
+    padding: 18px 16px 40px;
+  }
+}
+
+/* ================= HERO ================= */
+
+.page-main .hero{
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 28px 28px 20px;
+
+  background: linear-gradient(
+    180deg,
+    rgba(143,197,181,0.22),
+    rgba(247,251,250,0.95)
+  );
+
+  border: 1px solid rgba(143,197,181,0.40);
+  box-shadow: 0 16px 40px rgba(30, 90, 70, 0.10);
+}
+
+/* декоративные пятна */
+.page-main .hero::before,
+.page-main .hero::after{
+  content:"";
+  position:absolute;
+  border-radius:999px;
+  opacity:.55;
+  pointer-events:none;
+}
+
+.page-main .hero::before{
+  width:240px;
+  height:240px;
+  right:-70px;
+  top:-80px;
+  background: radial-gradient(circle at 30% 30%,
+    rgba(95,163,148,0.55),
+    rgba(95,163,148,0)
+  );
+}
+
+.page-main .hero::after{
+  width:290px;
+  height:290px;
+  left:-100px;
+  bottom:-140px;
+  background: radial-gradient(circle at 40% 40%,
+    rgba(143,197,181,0.55),
+    rgba(143,197,181,0)
+  );
+}
+
+.page-main .hero h1{
+  margin: 0 0 10px;
+  font-size: 30px;
+  line-height: 1.15;
+  color: #244f45;
+}
+
+.page-main .hero-text{
+  margin: 0 0 10px;
+  max-width: 75ch;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #567a70;
+}
+
+/* Кнопки в hero */
+.page-main .hero-actions{
+  margin-top: 16px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* ВАЖНО: в css.css .btn имеет width:100% — на главной делаем auto */
+.page-main .hero .btn{
+  width: auto;
+  margin-top: 0;         /* убираем глобальный отступ .btn */
+  padding: 11px 16px;
+}
+
+/* вторичная кнопка только для главной */
+.page-main .btn-secondary{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 11px 16px;
+  border-radius: 14px;
+
+  background: rgba(255,255,255,0.80);
+  border: 1px solid rgba(143,197,181,0.55);
+
+  color: #355f55;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+
+  transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.page-main .btn-secondary:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(30, 90, 70, 0.10);
+  background: rgba(255,255,255,0.95);
+}
+
+/* плашка */
+.page-main .hero-note{
+  margin-top: 14px;
+  display: inline-flex;
+  gap: 10px;
+  flex-wrap: wrap;
+
+  padding: 10px 12px;
+  border-radius: 14px;
+
+  background: rgba(255,255,255,0.70);
+  border: 1px solid rgba(215,230,225,1);
+
+  font-size: 12.5px;
+  color: #567a70;
+}
+
+/* Адаптив hero */
+@media (max-width: 620px){
+  .page-main .hero{
+    padding: 22px 18px 16px;
+    border-radius: 20px;
+  }
+  .page-main .hero h1{
+    font-size: 26px;
+  }
+}
+
+/* На мобилке кнопки в столбик */
+@media (max-width: 520px){
+  .page-main .hero-actions{
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .page-main .hero .btn,
+  .page-main .btn-secondary{
+    width: 100%;
+  }
+}
+
+/* ================= INTRO ================= */
+
+.page-main .section-intro{
+  margin: 18px 0 10px;
+  max-width: 85ch;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #567a70;
+}
+
+/* ================= CARDS GRID ================= */
+
+.page-main .cards{
+  margin-top: 12px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px){
+  .page-main .cards{
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px){
+  .page-main .cards{
+    grid-template-columns: 1fr;
+  }
+}
+
+.page-main .main-card,
+.page-main .main-card:hover,
+.page-main .main-card:focus,
+.page-main .main-card:active,
+.page-main .main-card:visited{
+  text-decoration: none;
+}
+
+.page-main .main-card{
+  display: block;
+  color: inherit;
+
+  border-radius: 18px;
+  padding: 18px;
+
+  background: rgba(255,255,255,0.92);
+  border: 1px solid rgba(215,230,225,1);
+  box-shadow: 0 12px 26px rgba(30, 90, 70, 0.08);
+
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+
+.page-main .main-card:hover{
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px rgba(30, 90, 70, 0.12);
+  border-color: rgba(143,197,181,0.60);
+}
+
+.page-main .main-card h3{
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: #244f45;
+}
+
+.page-main .main-card p{
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6f8f87;
+}
+
+/* ================= TRUST ================= */
+
+.page-main .trust{
+  margin-top: 18px;
+  border-radius: 22px;
+  padding: 18px;
+
+  background: rgba(255,255,255,0.80);
+  border: 1px solid rgba(215,230,225,1);
+  box-shadow: 0 10px 24px rgba(30, 90, 70, 0.06);
+}
+
+.page-main .trust h2{
+  margin: 0 0 10px;
+  font-size: 18px;
+  color: #355f55;
+}
+
+.page-main .trust-text{
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #567a70;
+  max-width: 90ch;
+}
+
+.page-main .trust-list{
+  margin: 0;
+  padding-left: 18px;
+}
+
+.page-main .trust-list li{
+  margin: 8px 0;
+  color: #567a70;
+  line-height: 1.55;
+  font-size: 14px;
+}
+
+/* ================= CLOSING ================= */
+
+.page-main .closing{
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 18px;
+
+  background: rgba(255,255,255,0.65);
+  border: 1px dashed rgba(143,197,181,0.45);
+
+  color: #567a70;
+  font-size: 13px;
+  line-height: 1.65;
+  max-width: 95ch;
+}

@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Каталог психологов</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/catalog.css}">
+
+
+
+</head>
+<body
+        th:attr="data-has-form=${hasFormData},
+           data-open-booking=${openBookingModal},
+           data-open-consult=${openConsultModal},
+           data-chosen-id=${chosenPsyId},
+           data-chosen-name=${chosenPsyName}">
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<main class="page">
+    <section class="catalog">
+        <div class="catalog-head">
+            <h1>Каталог психологов</h1>
+            <p class="hint">Выберите специалиста и запишитесь на консультацию.</p>
+        </div>
+
+        <div class="grid">
+            <div class="psy-card" th:each="p : ${psychologists}">
+                <div class="psy-top">
+                    <img class="psy-avatar"
+                         th:src="${p.avatarUrl() != null ? p.avatarUrl() : '/images/default-avatar.png'}"
+                         alt="Аватар"/>
+
+                    <div class="psy-main">
+                        <div class="psy-name" th:text="${p.fullName()}">ФИО</div>
+
+                        <div class="psy-meta">
+                            <span th:text="${p.age() != null ? p.age() + ' лет' : 'Возраст —'}"></span>
+                            <span class="dot">•</span>
+                            <span th:text="${p.workExperience() != null ? 'Стаж ' + p.workExperience() + ' лет' : 'Стаж —'}"></span>
+                        </div>
+
+                        <div class="psy-edu"
+                             th:text="${p.educationName() != null ? 'Образование: ' + p.educationName() : 'Образование: —'}">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="psy-actions">
+                    <!-- если студент -->
+                    <button class="btn-primary" type="button" data-book
+                            th:if="${isStudent}"
+                            th:attr="data-psy-id=${p.id()}, data-psy-name=${p.fullName()}">
+                        Записаться
+                    </button>
+
+                    <!-- если не студент (включая неавторизованного) -->
+                    <a class="btn-primary" th:if="${!isStudent}" href="/LoginPage">
+                        Войти, чтобы записаться
+                    </a>
+
+                    <button class="btn-secondary" type="button" data-open-modal
+                            th:attr="data-psy-id=${p.id()}">
+                        Подробнее
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="muted" th:if="${#lists.isEmpty(psychologists)}">
+            Пока нет доступных психологов.
+        </div>
+    </section>
+</main>
+
+<!-- ================= Подробнее (психолог) ================= -->
+<div id="psyModal" class="modal" style="display:none;">
+    <div class="modal-backdrop" data-close></div>
+
+    <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-head">
+            <div class="modal-title">Психолог</div>
+            <button class="modal-close" type="button" data-close>✕</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="modal-top">
+                <img id="mAvatar" class="modal-avatar" src="/images/default-avatar.png" alt="Аватар">
+                <div>
+                    <div id="mName" class="modal-name">—</div>
+                    <div id="mMeta" class="modal-meta">—</div>
+                    <div id="mEdu" class="modal-edu">—</div>
+                </div>
+            </div>
+
+            <div class="modal-grid">
+                <div class="modal-field">
+                    <div class="label">Email</div>
+                    <div id="mEmail" class="value">—</div>
+                </div>
+                <div class="modal-field">
+                    <div class="label">Телефон</div>
+                    <div id="mPhone" class="value">—</div>
+                </div>
+            </div>
+
+            <div class="modal-docs">
+                <div class="label" style="margin:0 0 8px;">Документы</div>
+                <div id="mDocs" class="docs-list muted">—</div>
+            </div>
+
+            <div class="modal-docs" style="margin-top:16px;">
+                <div class="label" style="margin:0 0 8px;">Отзывы</div>
+
+                <div id="reviewsList" class="docs-list muted">Загрузка...</div>
+
+                <div id="myReviewBox" style="margin-top:12px;" th:if="${isStudent}">
+
+                <div class="label" style="margin:0 0 6px;">Ваш отзыв</div>
+                    <div class="modal-grid" style="grid-template-columns: 120px 1fr;">
+                        <select id="myRating">
+                            <option value="">Оценка</option>
+                            <option value="5">5</option><option value="4">4</option>
+                            <option value="3">3</option><option value="2">2</option>
+                            <option value="1">1</option>
+                        </select>
+                        <input id="myComment" placeholder="Комментарий"/>
+                    </div>
+
+                    <div class="modal-actions form-actions" style="padding:0; border-top:none; margin-top:10px;">
+                        <button type="button" class="btn-primary" id="saveReviewBtn">Сохранить</button>
+                        <button type="button" class="btn-secondary" id="deleteMyReviewBtn">Удалить</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="modal-actions">
+            <button id="mBookBtn" class="btn-primary" type="button" th:if="${isStudent}">Записаться</button>
+
+            <a class="btn-primary" th:if="${!isStudent}" href="/LoginPage">
+                Войти, чтобы записаться
+            </a>
+            <button class="btn-secondary" type="button" data-close>Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= Анкета ================= -->
+<div id="consultModal"
+     class="modal-overlay"
+     th:if="${isStudent}"
+     th:classappend="${openConsultModal != null and openConsultModal} ? ' open' : ''">
+    <div class="modal-card">
+        <h2 class="modal-title">Анкета перед консультацией</h2>
+
+        <div class="muted" style="margin:6px 0 12px;">
+            Психолог: <b id="chosenPsyName">—</b>
+        </div>
+
+        <p class="status error" th:if="${error}" th:text="${error}"></p>
+
+        <form id="consultForm" method="post" action="/registrations/create" th:object="${createFormData}">
+            <!-- имя психолога нужно сохранять тоже -->
+            <input type="hidden" id="chosenPsyNameInput" name="psychologistName" value=""/>
+
+            <input type="hidden" id="chosenPsyId" name="psychologistId"
+                   th:value="${chosenPsyId != null ? chosenPsyId : ''}"/>
+
+            <div class="field">
+                <label class="label">Опишите проблему</label>
+                <textarea th:field="*{usersProblems}" required></textarea>
+            </div>
+
+            <div class="field">
+                <label class="label">Как давно проблема</label>
+                <select th:field="*{problemDuration}" required>
+                    <option value="">— выберите —</option>
+                    <option value="less_week">Менее недели</option>
+                    <option value="1_3_months">1–3 месяца</option>
+                    <option value="more_3_months">Более 3 месяцев</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label class="label">Влияние на учёбу (0–10)</label>
+                <input type="number" th:field="*{impactStudy}">
+            </div>
+
+            <div class="field">
+                <label class="label">Влияние на сон (0–10)</label>
+                <input type="number" th:field="*{impactSleep}">
+            </div>
+
+            <div class="modal-actions form-actions">
+                <button type="submit" class="btn-primary">Сохранить и выбрать время</button>
+                <button type="button" class="btn-secondary" onclick="closeConsultModal()">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ================= Выбор времени ================= -->
+<div id="bookingModal"
+     class="modal-overlay"
+     th:if="${isStudent}"
+     th:classappend="${openBookingModal != null and openBookingModal} ? ' open' : ''">
+    <div class="modal-card">
+        <h2 class="modal-title">Выбор времени консультации</h2>
+
+        <div class="muted" style="margin:6px 0 12px;">
+            Психолог: <b id="bookingPsyName">—</b>
+        </div>
+
+        <p class="status error" th:if="${error}" th:text="${error}"></p>
+        <p class="status success" th:if="${msg}" th:text="${msg}"></p>
+
+        <form method="post" action="/registrations/book">
+            <input type="hidden" name="psychologistId" id="psychologistIdInput"
+                   th:value="${chosenPsyId != null ? chosenPsyId : ''}"/>
+
+            <div class="field">
+                <label class="label">Место консультации</label>
+                <select name="locationId" id="locationSelect" required>
+                    <option value="">— выберите —</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label class="label">Время</label>
+                <select name="slotId" id="slotSelect" required>
+                    <option value="">— выберите —</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+                <button type="submit" class="btn-primary">Подтвердить запись</button>
+                <button type="button" class="btn-secondary" onclick="closeBookingModal()">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    // --- utils ---
+    function escapeHtml(str){
+      return String(str ?? '')
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'","&#039;");
+    }
+
+    // --- modal elements ---
+    const psyModal = document.getElementById('psyModal');
+    const mAvatar = document.getElementById('mAvatar');
+    const mName   = document.getElementById('mName');
+    const mMeta   = document.getElementById('mMeta');
+    const mEdu    = document.getElementById('mEdu');
+    const mEmail  = document.getElementById('mEmail');
+    const mPhone  = document.getElementById('mPhone');
+    const mDocs   = document.getElementById('mDocs');
+
+    // shared state for booking script
+    window.lastDetailsId = null;
+    window.lastDetailsName = null;
+
+    function openPsyModal(){
+      if(!psyModal) return;
+      psyModal.style.display = 'block';
+      document.body.style.overflow = 'hidden';
+    }
+    function closePsyModal(){
+      if(!psyModal) return;
+      psyModal.style.display = 'none';
+      document.body.style.overflow = '';
+    }
+    window.closePsyModal = closePsyModal;
+
+    psyModal?.addEventListener('click', (e)=>{
+      if(e.target && e.target.dataset.close !== undefined) closePsyModal();
+    });
+
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'Escape' && psyModal?.style.display === 'block') closePsyModal();
+    });
+
+    async function loadReviews(psyId){
+      const list = document.getElementById('reviewsList');
+      if(!list) return;
+
+      list.textContent = 'Загрузка...';
+
+      const res = await fetch(`/api/psychologists/${psyId}/reviews`);
+      if(!res.ok){
+        list.textContent = 'Не удалось загрузить отзывы';
+        return;
+      }
+
+      const data = await res.json();
+      if(!Array.isArray(data) || !data.length){
+        list.textContent = 'Пока нет отзывов';
+        return;
+      }
+
+      list.innerHTML = data.map(r=>`
+        <div class="doc-row">
+          <div>
+            <b>${escapeHtml(r.authorName)}</b> • ${r.rating}/5
+            <div class="muted" style="margin-top:4px;">
+              ${escapeHtml(r.userComment)}
+            </div>
+          </div>
+          ${r.canDelete ? `<button type="button" class="btn-secondary" data-del="${r.id}">Удалить</button>` : ''}
+        </div>
+      `).join('');
+
+      list.querySelectorAll('[data-del]').forEach(btn=>{
+        btn.addEventListener('click', async ()=>{
+          await fetch(`/api/reviews/${btn.dataset.del}`, { method:'DELETE' });
+          loadReviews(psyId);
+        });
+      });
+    }
+
+    async function loadPsychologistDetails(id){
+      window.lastDetailsId = id;
+
+      mAvatar.src = '/images/default-avatar.png';
+      mName.textContent = 'Загрузка...';
+      mMeta.textContent = '';
+      mEdu.textContent  = '';
+      mEmail.textContent = '—';
+      mPhone.textContent = '—';
+      mDocs.textContent  = '—';
+
+      openPsyModal();
+
+      try{
+        const res = await fetch(`/api/psychologists/${id}`, { headers:{Accept:'application/json'} });
+        if(!res.ok){ mName.textContent = 'Ошибка загрузки'; return; }
+
+        const d = await res.json();
+        window.lastDetailsName = d.fullName || 'Психолог';
+
+        mName.textContent = window.lastDetailsName;
+        mMeta.textContent =
+          (d.age ? d.age+' лет' : 'Возраст —') + ' • ' +
+          (d.workExperience ? 'Стаж '+d.workExperience+' лет' : 'Стаж —');
+
+        mEdu.textContent   = d.educationName ? 'Образование: '+d.educationName : 'Образование: —';
+        mEmail.textContent = d.email || '—';
+        mPhone.textContent = d.phone || '—';
+
+        if(d.avatarUrl) mAvatar.src = d.avatarUrl + '?t=' + Date.now();
+
+        if(Array.isArray(d.docs) && d.docs.length){
+          mDocs.innerHTML = d.docs.map(x=>`
+            <div class="doc-row">
+              <span>${escapeHtml(x.typeName || 'Документ')}</span>
+              ${x.fileUrl ? `<a class="doc-link" href="${x.fileUrl}" target="_blank">Открыть</a>` : ''}
+            </div>
+          `).join('');
+        } else {
+          mDocs.textContent = 'Документов нет';
+        }
+
+        await loadReviews(id);
+      }catch(e){
+        mName.textContent = 'Ошибка соединения';
+      }
+    }
+
+    // "Подробнее" на карточках
+    document.addEventListener('DOMContentLoaded', ()=>{
+      document.querySelectorAll('[data-open-modal]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const id = btn.dataset.psyId;
+          if(id) loadPsychologistDetails(id);
+        });
+      });
+    });
+
+    // отзыв: сохранить/удалить мой
+    document.getElementById('saveReviewBtn')?.addEventListener('click', async ()=>{
+      const rating = Number(document.getElementById('myRating')?.value);
+      const comment = (document.getElementById('myComment')?.value || '').trim();
+
+      if(!rating || !comment){
+        alert('Заполните оценку и комментарий');
+        return;
+      }
+
+      const res = await fetch('/api/reviews', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ psyUserId: window.lastDetailsId, rating, userComment: comment })
+      });
+
+      if(!res.ok){
+        alert('Ошибка сохранения: ' + res.status);
+        return;
+      }
+
+      await loadReviews(window.lastDetailsId);
+    });
+
+    document.getElementById('deleteMyReviewBtn')?.addEventListener('click', async ()=>{
+      if(!confirm('Удалить отзыв?')) return;
+      await fetch(`/api/psychologists/${window.lastDetailsId}/reviews/my`, { method:'DELETE' });
+      loadReviews(window.lastDetailsId);
+    });
+</script>
+<script>
+    const root = document.body;
+
+    const STATE = {
+      hasFormData: root.dataset.hasForm === 'true',
+      openBooking: root.dataset.openBooking === 'true',
+      openConsult: root.dataset.openConsult === 'true',
+      chosenId: root.dataset.chosenId || null,
+      chosenName: root.dataset.chosenName || null
+    };
+</script>
+
+<script th:inline="javascript">
+
+
+    const consultModal = document.getElementById('consultModal');
+    const bookingModal = document.getElementById('bookingModal');
+
+    function openConsultModal(){
+      if(!consultModal) return;
+      consultModal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeConsultModal(){
+      if(!consultModal) return;
+      consultModal.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    function openBookingModal(){
+      if(!bookingModal) return;
+      bookingModal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeBookingModal(){
+      if(!bookingModal) return;
+      bookingModal.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    // чтобы работали onclick="closeConsultModal()" и closeBookingModal()
+    window.closeConsultModal = closeConsultModal;
+    window.closeBookingModal = closeBookingModal;
+
+    consultModal?.addEventListener('click', (e)=>{
+      if(e.target === consultModal) closeConsultModal();
+    });
+    bookingModal?.addEventListener('click', (e)=>{
+      if(e.target === bookingModal) closeBookingModal();
+    });
+
+   function setChosenPsychologist(id, name){
+  const chosenId = document.getElementById('chosenPsyId');
+  if (chosenId) chosenId.value = id ?? '';
+
+  const psyInput = document.getElementById('psychologistIdInput');
+  if (psyInput) psyInput.value = id ?? '';
+
+  const chosenName = document.getElementById('chosenPsyName');
+  if (chosenName) chosenName.textContent = name ?? '—';
+
+  const bookingName = document.getElementById('bookingPsyName');
+  if (bookingName) bookingName.textContent = name ?? '—';
+
+  const hiddenName = document.getElementById('chosenPsyNameInput');
+  if (hiddenName) hiddenName.value = name ?? '';
+}
+
+
+    async function loadLocationsAndSlots(psyId){
+      const locSel  = document.getElementById('locationSelect');
+      const slotSel = document.getElementById('slotSelect');
+      if(!locSel || !slotSel) return;
+
+      locSel.innerHTML  = `<option value="">— выберите —</option>`;
+      slotSel.innerHTML = `<option value="">— выберите —</option>`;
+
+      const locRes = await fetch(`/api/booking/psychologists/${psyId}/locations`);
+      if(!locRes.ok){
+        locSel.innerHTML = `<option value="">Нет доступных мест</option>`;
+        return;
+      }
+
+      const locs = await locRes.json();
+      if(!Array.isArray(locs) || !locs.length){
+        locSel.innerHTML = `<option value="">Нет доступных мест</option>`;
+        return;
+      }
+
+      locSel.insertAdjacentHTML('beforeend',
+        locs.map(l => `<option value="${l.id}">${escapeHtml(l.name)}</option>`).join('')
+      );
+
+      locSel.onchange = async ()=>{
+        const locationId = locSel.value;
+        if(!locationId){
+          slotSel.innerHTML = `<option value="">— выберите —</option>`;
+          return;
+        }
+
+        slotSel.innerHTML = `<option value="">Загрузка...</option>`;
+
+        const slotRes = await fetch(`/api/booking/psychologists/${psyId}/slots?locationId=${locationId}`);
+        if(!slotRes.ok){
+          slotSel.innerHTML = `<option value="">Нет доступных слотов</option>`;
+          return;
+        }
+
+        const slots = await slotRes.json();
+        if(!Array.isArray(slots) || !slots.length){
+          slotSel.innerHTML = `<option value="">Нет доступных слотов</option>`;
+          return;
+        }
+
+        slotSel.innerHTML = `<option value="">— выберите —</option>` +
+          slots.map(s => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join('');
+      };
+
+      locSel.value = String(locs[0].id);
+      await locSel.onchange();
+    }
+
+    document.addEventListener('DOMContentLoaded', async ()=>{
+
+     document.querySelectorAll('[data-book]').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    const id = btn.dataset.psyId;
+    const name = btn.dataset.psyName;
+
+    setChosenPsychologist(id, name);
+
+    // ВСЕГДА открываем анкету
+    openConsultModal();
+  });
+});
+
+
+      // клик "Записаться" в модалке "Подробнее"
+     document.getElementById('mBookBtn')?.addEventListener('click', async ()=>{
+  const id = window.lastDetailsId;
+  const name = window.lastDetailsName;
+
+  setChosenPsychologist(id, name);
+  window.closePsyModal?.();
+
+  // ВСЕГДА анкета
+  openConsultModal();
+});
+
+
+      // восстановление после redirect
+      if(STATE.chosenId){
+        setChosenPsychologist(STATE.chosenId, STATE.chosenName);
+      }
+
+      if(STATE.openConsult) openConsultModal();
+
+      if(STATE.openBooking){
+        openBookingModal();
+        const psyId = STATE.chosenId || document.getElementById('psychologistIdInput')?.value;
+        if(psyId) await loadLocationsAndSlots(psyId);
+      }
+    });
+</script>
+
+
+
+<script>
+    console.log("PAGE LOADED OK");
+    document.addEventListener('click', e=>{
+      if(e.target.closest('[data-book]')) console.log("CLICK ON BOOK");
+    });
+</script>
+</body>
+</html>

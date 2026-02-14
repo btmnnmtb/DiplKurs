@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+
+    <title>Создать публикацию</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/psy-library-create.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<div class="page">
+    <div class="topbar">
+        <h2 class="page-title">Публикация материалов</h2>
+        <a class="back-link" th:href="@{/library}">← к списку публикаций</a>
+    </div>
+
+    <div class="card create-card">
+
+        <label for="type">Тип публикации</label>
+        <select id="type" name="type">
+            <option value="TEXT">Текст</option>
+            <option value="LINK">Ссылка</option>
+            <option value="PDF">PDF</option>
+        </select>
+
+        <!-- ===== ТЕКСТ ===== -->
+        <form id="formText" th:action="@{/library/text}" method="post">
+            <input type="hidden" name="userId" th:value="${userId}">
+            <label>Заголовок</label>
+            <input type="text" name="title" maxlength="150" required>
+
+            <label>Текст</label>
+            <textarea name="text" placeholder="Напиши материал..." required></textarea>
+
+            <div class="actions">
+                <button class="btn" type="submit">Опубликовать</button>
+                <span class="hint">Тип: Текст</span>
+            </div>
+        </form>
+
+        <!-- ===== ССЫЛКА ===== -->
+        <form id="formLink" class="hidden" th:action="@{/library/link}" method="post">
+            <input type="hidden" name="userId" th:value="${userId}">
+            <label>Заголовок</label>
+            <input type="text" name="title" maxlength="150" required>
+
+            <label>Ссылка</label>
+            <input type="url" name="url" placeholder="https://..." required>
+            <div class="hint">Проверь, что ссылка начинается с https://</div>
+
+            <div class="actions">
+                <button class="btn" type="submit">Опубликовать</button>
+                <span class="hint">Тип: Ссылка</span>
+            </div>
+        </form>
+
+        <!-- ===== PDF ===== -->
+        <form id="formPdf" class="hidden" th:action="@{/library/pdf}" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="userId" th:value="${userId}">
+            <label>Заголовок</label>
+            <input type="text" name="title" maxlength="150" required>
+
+            <label>PDF файл</label>
+            <input type="file" name="file" accept="application/pdf" required>
+            <div class="hint">Только .pdf</div>
+
+            <div class="actions">
+                <button class="btn" type="submit">Опубликовать</button>
+                <span class="hint">Тип: PDF</span>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+<script>
+    const typeSelect = document.getElementById('type');
+    const formText = document.getElementById('formText');
+    const formLink = document.getElementById('formLink');
+    const formPdf  = document.getElementById('formPdf');
+
+    function applyType(){
+      const v = typeSelect.value;
+      formText.classList.toggle('hidden', v !== 'TEXT');
+      formLink.classList.toggle('hidden', v !== 'LINK');
+      formPdf.classList.toggle('hidden',  v !== 'PDF');
+    }
+
+    typeSelect.addEventListener('change', applyType);
+    applyType();
+</script>
+
+</body>
+</html>

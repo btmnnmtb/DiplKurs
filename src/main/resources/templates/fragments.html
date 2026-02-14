@@ -1,0 +1,78 @@
+<div xmlns:th="http://www.thymeleaf.org"
+     th:fragment="headerFragment(role, username)">
+
+    <header class="main-header" th:classappend="
+        ${role}=='Администратор' ? ' admin-header' :
+        (${role}=='Психолог' ? ' manager-header' :
+        (${role}=='Студент' ? ' set-header' : ' guest-header'))
+    ">
+        <nav class="nav-container">
+
+            <!-- LEFT: logo + user -->
+            <div class="nav-left">
+                <a class="logo"
+                   th:href="${role == 'Администратор' ? '/admin' : '/MainPage'}">
+                    MindGuard
+                </a>
+
+                <a th:if="${username != null}"
+                   href="/profile"
+                   class="user-info">
+                    <img id="headerAvatar"
+                         class="avatar"
+                         th:src="${avatarUrl != null ? avatarUrl : '/images/default-avatar.png'}"
+                         alt="Аватар"
+                         width="38" height="38">
+                    <span class="username" th:text="${username}">Имя</span>
+                </a>
+            </div>
+
+            <!-- BURGER toggle (no JS) -->
+            <input id="navToggle" class="nav-toggle" type="checkbox"/>
+
+            <label class="burger" for="navToggle" aria-label="Открыть меню">
+                <span></span>
+            </label>
+
+            <!-- LINKS -->
+            <ul class="nav-links">
+
+                <th:block th:if="${role}=='Психолог'">
+                    <li><a th:href="@{/profile}">Личный профиль</a></li>
+                    <li><a href="/psy/recordsPage">Записи студентов</a></li>
+                    <li><a href="/library">Публикации</a></li>
+                </th:block>
+
+                <th:block th:if="${role}=='Администратор'">
+                    <li><a th:href="@{/profile}">Личный профиль</a></li>
+                    <li><a href="/library">Публикации</a></li>
+                    <li><a href="/admin/adminusers">Пользователи</a></li>
+                    <li><a href="/admin/psychologists/pending">Заявки на психолога</a></li>
+                    <li><a th:href="@{/admin/student-complaints}">Жалобы на студентов</a></li>
+                </th:block>
+
+                <th:block th:if="${role}=='Студент'">
+                    <li><a href="/recordsPage">Записи</a></li>
+                    <li><a th:href="@{/profile}">Личный профиль</a></li>
+                    <li><a href="/library">Публикации психологов</a></li>
+                </th:block>
+
+                <th:block th:if="${username == null}">
+                    <li><a href="/LoginPage">Войти</a></li>
+                    <li><a href="/RegistrationPage">Зарегистрироваться</a></li>
+                    <li><a href="/PsyRegPage">Регистрация на психолога</a></li>
+                </th:block>
+
+                <!-- ВЫХОД отдельной кнопкой (чтобы на мобиле красиво занимал ширину) -->
+                <th:block th:if="${username != null}">
+                    <li class="logout-li">
+                        <form th:action="@{/logout}" method="post" class="logout-form">
+                            <button type="submit" class="logout-btn">Выйти</button>
+                        </form>
+                    </li>
+                </th:block>
+
+            </ul>
+        </nav>
+    </header>
+</div>

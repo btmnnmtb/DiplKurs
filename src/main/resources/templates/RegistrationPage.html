@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Регистрация</title>
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+</head>
+
+<body>
+<div class="card">
+    <h1>Регистрация</h1>
+    <div class="hint">Создайте аккаунт для сервиса психологической поддержки</div>
+
+    <div class="error" th:if="${error}" th:text="${error}"></div>
+    <div class="ok" th:if="${success}" th:text="${success}"></div>
+
+    <form th:action="@{/RegistrationPage}" th:object="${form}" method="post">
+
+        <div class="row">
+            <div>
+                <label>Имя</label>
+                <input type="text" th:field="*{usersName}" placeholder="Иван" required maxlength="30"/>
+            </div>
+            <div>
+                <label>Фамилия</label>
+                <input type="text" th:field="*{usersSurname}" placeholder="Иванов" required maxlength="30"/>
+            </div>
+        </div>
+
+        <label>Отчество (необязательно)</label>
+        <input type="text" th:field="*{usersMidlename}" placeholder="Иванович" maxlength="40"/>
+
+        <div class="row">
+            <div>
+                <label>Возраст</label>
+                <input type="number" th:field="*{usersAge}" min="12" max="120" required/>
+            </div>
+            <div>
+                <label>Телефон</label>
+                <input type="tel" th:field="*{usersPhone}" placeholder="+7..." required maxlength="20"/>
+            </div>
+        </div>
+
+        <label>Email</label>
+        <input type="email" th:field="*{email}" placeholder="name@example.com" required maxlength="50"/>
+
+        <div class="row">
+            <div>
+                <label>Пароль</label>
+                <input type="password" th:field="*{password}" required minlength="6" maxlength="72"/>
+            </div>
+            <div>
+                <label>Повторите пароль</label>
+                <input type="password" th:field="*{passwordRepeat}" required minlength="6" maxlength="72"/>
+            </div>
+        </div>
+
+        <button class="btn" type="submit">Зарегистрироваться</button>
+        <div class="hint">Уже есть аккаунт? <a th:href="@{/LoginPage}">Войти</a></div>
+
+    </form>
+
+</div>
+</body>
+</html>

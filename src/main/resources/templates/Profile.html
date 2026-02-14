@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Профиль</title>
+
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/profile.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<main class="page profile">
+    <section class="profile-card">
+
+        <div class="profile-top">
+            <div class="avatar-wrap">
+                <img id="avatarImg"
+                     class="avatar"
+                     th:src="${avatarUrl != null ? avatarUrl : '/images/default-avatar.png'}"
+                     alt="Аватар">
+            </div>
+
+            <div class="profile-head">
+                <h1 class="profile-name" th:text="${fullName}">Профиль</h1>
+
+                <p class="muted" th:text="${user.email}">—</p>
+
+                <form id="avatarForm"
+                      class="actions"
+                      th:action="@{/profile/avatar}"
+                      method="post"
+                      enctype="multipart/form-data">
+
+                    <label class="btn-secondary">
+                        Выбрать фото
+                        <input id="avatarFile" class="file-input" type="file" name="file" accept="image/*" required>
+                    </label>
+
+                    <button id="avatarUploadBtn" class="btn-secondary" type="submit">Загрузить</button>
+
+                    <button id="avatarCancelBtn" class="btn-secondary" type="button" style="display:none;">
+                        Отмена
+                    </button>
+                </form>
+
+                <!-- ВАЖНО: элемент существует всегда, иначе JS упадёт -->
+                <p id="statusMsg" class="status muted" th:text="${msg != null ? msg : ''}"></p>
+            </div>
+        </div>
+
+        <form id="profileForm" th:action="@{/profile/update}" method="post" class="profile-grid">
+
+            <div class="field">
+                <div class="label">Имя</div>
+                <span class="value value-text" th:text="${user.name}">—</span>
+                <input class="value-input edit-only" type="text" name="name" th:value="${user.name}" disabled required>
+            </div>
+
+            <div class="field">
+                <div class="label">Фамилия</div>
+                <span class="value value-text" th:text="${user.surname}">—</span>
+                <input class="value-input edit-only" type="text" name="surname" th:value="${user.surname}" disabled required>
+            </div>
+
+            <div class="field">
+                <div class="label">Отчество</div>
+                <span class="value value-text" th:text="${user.midlename}">—</span>
+                <input class="value-input edit-only" type="text" name="midlename" th:value="${user.midlename}" disabled>
+            </div>
+
+            <div class="field">
+                <div class="label">Возраст</div>
+                <span class="value value-text" th:text="${user.age}">—</span>
+                <input class="value-input edit-only" type="number" name="age" min="1" max="120" th:value="${user.age}" disabled required>
+            </div>
+
+            <div class="field">
+                <div class="label">Телефон</div>
+                <span class="value value-text" th:text="${user.phone}">—</span>
+                <input class="value-input edit-only" type="text" name="phone" th:value="${user.phone}" disabled>
+            </div>
+
+            <div class="field">
+                <div class="label">Email</div>
+                <div class="value" th:text="${user.email}">—</div>
+            </div>
+
+            <div class="field" th:if="${isPsychologist}">
+                <div class="label">Стаж (лет)</div>
+
+                <span class="value value-text"
+                      th:text="${psyProfile != null && psyProfile.workExperience != null ? psyProfile.workExperience : '—'}">—</span>
+
+                <input class="value-input edit-only"
+                       type="number"
+                       name="workExperience"
+                       step="0.1"
+                       min="0"
+                       max="99.9"
+                       th:value="${psyProfile != null ? psyProfile.workExperience : null}"
+                       disabled>
+            </div>
+
+            <div class="field" th:if="${isPsychologist}">
+                <div class="label">Образование</div>
+
+                <span class="value value-text"
+                      th:text="${psyProfile != null && psyProfile.education != null ? psyProfile.education.name : '—'}">—</span>
+
+                <select class="value-input edit-only" name="educationId" disabled>
+                    <option value="">— выберите образование —</option>
+                    <option th:each="e : ${education}"
+                            th:value="${e.id}"
+                            th:text="${e.name}"
+                            th:selected="${psyProfile != null && psyProfile.education != null && psyProfile.education.id == e.id}">
+                    </option>
+                </select>
+            </div>
+
+            <div class="actions" style="grid-column: 1 / -1;">
+                <button id="editBtn" class="btn-secondary" type="button">Редактировать</button>
+
+                <button id="saveBtn" class="btn-secondary" type="submit" style="display:none;">Сохранить</button>
+                <button id="profileCancelBtn" class="btn-secondary edit-only" type="button" style="display:none;">Отмена</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- блок документов оставил как у тебя (без изменений) -->
+    <section class="profile-card" th:if="${isPsychologist}">
+        <h2 style="margin-top: 16px;">Документы квалификации</h2>
+        <p class="muted">Загрузите дипломы, сертификаты и другие подтверждения квалификации.</p>
+
+        <form class="actions"
+              th:action="@{/profile/psy-docs/upload}"
+              method="post"
+              enctype="multipart/form-data">
+
+            <div class="field" style="margin-bottom: 10px;">
+                <div class="label">Тип документа</div>
+                <select name="docTypeId" required>
+                    <option value="">— выберите —</option>
+                    <option th:each="t : ${docTypes}"
+                            th:value="${t.id}"
+                            th:text="${t.docTypeName}">
+                    </option>
+                </select>
+            </div>
+
+            <label class="btn-secondary">
+                Выбрать файл
+                <input class="file-input" type="file" name="file" accept=".pdf,image/*" required>
+            </label>
+
+            <button class="btn-secondary" type="submit">Загрузить</button>
+        </form>
+
+        <p class="status muted" th:if="${psyDocMsg != null}" th:text="${psyDocMsg}"></p>
+
+        <div style="margin-top: 12px;">
+            <h3 style="margin: 10px 0;">Загружено</h3>
+
+            <div th:if="${#lists.isEmpty(psyDocs)}" class="muted">
+                Пока документов нет.
+            </div>
+
+            <div th:each="d : ${psyDocs}"
+                 class="field"
+                 style="display:flex; gap:10px; align-items:center;">
+
+                <div style="flex:1;">
+                    <div class="label"
+                         th:text="${d.docType != null ? d.docType.docTypeName : '—'}">Тип</div>
+
+                    <div class="muted"
+                         th:text="${#temporals.format(d.uploadedAt, 'dd.MM.yyyy HH:mm')}">Дата</div>
+                </div>
+
+                <a class="btn-secondary"
+                   th:if="${d.file != null}"
+                   th:href="@{'/api/files/' + ${d.file.id}}"
+                   target="_blank">
+                    Открыть
+                </a>
+
+                <form th:action="@{/profile/psy-docs/delete}" method="post" style="margin:0;">
+                    <input type="hidden" name="docId" th:value="${d.id}">
+                    <button class="btn-secondary" type="submit">Удалить</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    // ======= РЕДАКТИРОВАНИЕ ПРОФИЛЯ =======
+    const profileForm = document.getElementById('profileForm');
+    const editBtn = document.getElementById('editBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const profileCancelBtn = document.getElementById('profileCancelBtn');
+
+    const inputs = Array.from(profileForm.querySelectorAll('input.edit-only, select.edit-only, textarea.edit-only'));
+    let snapshot = null;
+
+    function setEditing(on) {
+      profileForm.classList.toggle('editing', on);
+      inputs.forEach(i => i.disabled = !on);
+
+      saveBtn.style.display = on ? 'inline-flex' : 'none';
+      profileCancelBtn.style.display = on ? 'inline-flex' : 'none';
+      editBtn.style.display = on ? 'none' : 'inline-flex';
+    }
+
+    editBtn.addEventListener('click', () => {
+      snapshot = inputs.map(i => ({ name: i.name, value: i.value }));
+      setEditing(true);
+    });
+
+    profileCancelBtn.addEventListener('click', () => {
+      if (snapshot) {
+        snapshot.forEach(s => {
+          const inp = inputs.find(i => i.name === s.name);
+          if (inp) inp.value = s.value;
+        });
+      }
+      setEditing(false);
+    });
+
+    setEditing(false);
+
+    // ======= АВАТАР: превью + отмена + загрузка без перезагрузки =======
+    const avatarForm = document.getElementById('avatarForm');
+    const avatarImg = document.getElementById('avatarImg');
+    const statusMsg = document.getElementById('statusMsg');
+
+    const fileInput = document.getElementById('avatarFile');
+    const avatarCancelBtn = document.getElementById('avatarCancelBtn');
+    const headerAvatar = document.getElementById('headerAvatar'); // должен быть в headerFragment
+
+    let oldAvatarSrc = avatarImg.src;
+    let previewUrl = null;
+
+    function cleanupPreview(){
+      if (previewUrl){
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+      }
+    }
+
+    function setAvatarEverywhere(src){
+      avatarImg.src = src;
+      if (headerAvatar) headerAvatar.src = src;
+    }
+
+    // превью сразу после выбора
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+
+      oldAvatarSrc = avatarImg.src;
+
+      cleanupPreview();
+      previewUrl = URL.createObjectURL(file);
+
+      // превью только в профиле
+      avatarImg.src = previewUrl;
+
+      avatarCancelBtn.style.display = 'inline-flex';
+      statusMsg.textContent = 'Предпросмотр выбранного фото';
+    });
+
+    // отмена превью
+    avatarCancelBtn.addEventListener('click', () => {
+      cleanupPreview();
+      avatarImg.src = oldAvatarSrc;
+      fileInput.value = '';
+      avatarCancelBtn.style.display = 'none';
+      statusMsg.textContent = 'Выбор отменён';
+    });
+
+    // загрузка на сервер
+    avatarForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const file = fileInput.files?.[0];
+      if (!file){
+        statusMsg.textContent = 'Сначала выберите файл';
+        return;
+      }
+
+      const formData = new FormData(avatarForm);
+
+      try {
+        const res = await fetch(avatarForm.action, {
+          method: 'POST',
+          body: formData,
+          headers: {
+            'X-Requested-With': 'fetch',
+            'Accept': 'text/plain'
+          }
+        });
+
+        const text = await res.text().catch(() => "");
+
+        if (!res.ok) {
+          statusMsg.textContent = text || 'Ошибка загрузки аватара';
+          cleanupPreview();
+          avatarImg.src = oldAvatarSrc;
+          return;
+        }
+
+        const newUrl = (text || '').trim(); // ожидаем /api/files/777
+        const base = newUrl ? newUrl : oldAvatarSrc.split('?')[0];
+        const bust = base + '?t=' + Date.now();
+
+        // ставим серверный аватар везде
+        setAvatarEverywhere(bust);
+
+        cleanupPreview();
+        avatarForm.reset();
+        avatarCancelBtn.style.display = 'none';
+        statusMsg.textContent = 'Аватар обновлён';
+      } catch (err) {
+        statusMsg.textContent = 'Ошибка соединения';
+        cleanupPreview();
+        avatarImg.src = oldAvatarSrc;
+      }
+    });
+</script>
+
+</body>
+</html>

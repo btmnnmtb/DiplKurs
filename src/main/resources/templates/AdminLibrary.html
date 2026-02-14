@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<head>
+    <meta charset="UTF-8">
+    <title>Публикации (админ)</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/library.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<div class="page">
+    <div class="topbar">
+        <h2 class="page-title">Публикации (админ)</h2>
+        <a class="btn create-btn" th:href="@{/library/new}">+ Создать</a>
+    </div>
+
+    <div th:if="${#lists.isEmpty(posts)}" class="empty">
+        Пока нет публикаций.
+    </div>
+
+    <div class="list" th:if="${!#lists.isEmpty(posts)}">
+        <div class="pub-card" th:each="p : ${posts}">
+            <p class="pub-title" th:text="${p.title}">Заголовок</p>
+
+            <div class="meta">
+                <span class="tag" th:text="${p.contentType.name}">Тип</span>
+
+                <span th:if="${p.createdAt != null}"
+                      th:text="${#temporals.format(p.createdAt, 'dd.MM.yyyy HH:mm')}">Дата</span>
+
+                <span th:if="${p.user != null}">
+                    <span th:text="${p.user.name}">Имя</span>
+                    <span> • </span>
+                    <span th:text="${p.user.email}">email</span>
+                </span>
+            </div>
+
+            <!-- Админ может редактировать/удалять любые публикации -->
+            <div class="pub-actions">
+                <a class="btn create-btn" th:href="@{/library/edit/{id}(id=${p.id})}">
+                    Редактировать
+                </a>
+
+                <form th:action="@{/library/delete/{id}(id=${p.id})}" method="post" style="display:inline;">
+                    <button class="btn create-btn" type="submit"
+                            onclick="return confirm('Удалить публикацию?');">
+                        Удалить
+                    </button>
+                </form>
+            </div>
+
+            <!-- Контент -->
+            <div th:if="${p.contentType.name.equalsIgnoreCase('Текст')}" class="pub-text"
+                 th:text="${p.libraryText}">
+            </div>
+
+            <div th:if="${p.contentType.name.equalsIgnoreCase('Ссылка')}" style="margin-top:10px;">
+                <a th:href="${p.externalUrl}" th:text="${p.externalUrl}" target="_blank" rel="noopener"></a>
+            </div>
+
+            <div th:if="${p.contentType.name.equalsIgnoreCase('PDF')}" style="margin-top:10px;">
+                <a class="btn create-btn" th:href="@{/library/pdf/{name}(name=${p.filePath})}" target="_blank">
+                    Открыть PDF
+                </a>
+                <div class="meta" th:if="${p.originalFilename != null}">
+                    <span>Файл:</span>
+                    <span th:text="${p.originalFilename}">original.pdf</span>
+                </div>
+            </div>
+
+            <!-- Жалобы по публикации -->
+            <div style="margin-top:16px;">
+                <h4 style="margin:0 0 8px 0;">Жалобы</h4>
+
+                <div class="empty" th:if="${#lists.isEmpty(p.complaints)}">
+                    Жалоб нет.
+                </div>
+
+                <div th:if="${!#lists.isEmpty(p.complaints)}">
+                    <div class="row" th:each="c : ${p.complaints}">
+                        <div class="row-left">
+                            <div class="row-meta">
+                                <span class="status"
+                                      th:classappend="${c.resolvedAt == null} ? ' status-open' : ' status-done'"
+                                      th:text="${c.resolvedAt == null ? 'Новая' : 'Решена'}">Новая</span>
+
+                                <span th:if="${c.createdAt != null}"
+                                      th:text="${#temporals.format(c.createdAt,'dd.MM.yyyy HH:mm')}">дата</span>
+
+                                <span th:if="${c.author != null}">
+                                    • <span th:text="${c.author.name + ' ' + c.author.surname}">Автор</span>
+                                    (<span th:text="${c.author.email}">email</span>)
+                                </span>
+                            </div>
+
+                            <div class="row-text" th:text="${c.complaintText}">
+                                текст жалобы
+                            </div>
+                        </div>
+
+                        <div class="row-actions">
+                            <form th:if="${c.resolvedAt == null}"
+                                  th:action="@{/admin/complaints/{id}/resolve(id=${c.id})}" method="post">
+                                <button class="btn btn-mini" type="submit">Решить</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+</body>
+</html>

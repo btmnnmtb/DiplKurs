@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<head>
+    <meta charset="UTF-8">
+    <title>Редактирование</title>
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/library-edit.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<div class="page">
+    <div class="edit-wrap">
+        <div class="edit-card">
+
+            <h1 class="edit-title">Редактирование публикации</h1>
+            <div class="edit-hint">
+                Тип: <b th:text="${post.contentType.name}">Тип</b>
+            </div>
+
+            <form th:action="@{/library/edit/{id}(id=${post.id})}"
+                  th:object="${form}"
+                  method="post"
+                  enctype="multipart/form-data">
+
+                <label>Заголовок</label>
+                <input type="text" th:field="*{title}" placeholder="Заголовок" required>
+
+                <div th:if="${post.contentType.name.equalsIgnoreCase('Текст')}">
+                    <label>Текст</label>
+                    <textarea th:field="*{text}"></textarea>
+                </div>
+
+                <div th:if="${post.contentType.name.equalsIgnoreCase('Ссылка')}">
+                    <label>Ссылка</label>
+                    <input type="url" th:field="*{url}" placeholder="https://..." required>
+                </div>
+
+                <div th:if="${post.contentType.name.equalsIgnoreCase('PDF')}">
+                    <label style="margin-top:10px;">Новый PDF</label>
+                    <input type="file" name="file" accept="application/pdf">
+                </div>
+
+                <!-- ошибки -->
+                <div class="error" th:if="${#fields.hasAnyErrors()}">
+                    <ul>
+                        <li th:each="e : ${#fields.allErrors()}" th:text="${e}"></li>
+                    </ul>
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn" type="submit">Сохранить</button>
+                    <a class="btn btn-secondary" th:href="@{/library}">Отмена</a>
+                </div>
+            </form>
+
+
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

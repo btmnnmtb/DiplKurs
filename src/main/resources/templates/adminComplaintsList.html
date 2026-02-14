@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Жалобы на студентов</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}"/>
+    <link rel="stylesheet" th:href="@{/css/header.css}"/>
+    <style>
+        .page { max-width: 1000px; margin: 0 auto; padding: 16px; }
+        .card { background:#fff; border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,.06); padding:16px; }
+        .list { display:flex; flex-direction:column; gap:10px; margin-top: 12px; }
+        .item { display:flex; justify-content:space-between; gap:12px; align-items:center;
+                border:1px solid rgba(0,0,0,.08); border-radius:12px; padding:12px; }
+        .muted { opacity:.75; font-size:14px; }
+        .btn { border:0; border-radius:12px; padding:10px 14px; cursor:pointer; font-weight:600; background:#1f6feb; color:#fff; text-decoration:none; }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<main class="page">
+    <section class="card">
+        <h1 style="margin:0;">Жалобы на студентов</h1>
+        <p class="muted" style="margin:6px 0 0;">Выбери студента, чтобы посмотреть все жалобы и заблокировать.</p>
+
+        <div class="list">
+            <div class="item" th:each="u : ${targets}">
+                <div>
+                    <div th:text="${u.surname + ' ' + u.name}">ФИО</div>
+                    <div class="muted" th:text="${u.email}">email</div>
+                </div>
+
+                <a class="btn" th:href="@{/admin/students/{id}/complaints(id=${u.id})}">
+                    Открыть жалобы
+                </a>
+            </div>
+        </div>
+
+        <div class="muted" th:if="${#lists.isEmpty(targets)}" style="margin-top:12px;">
+            Жалоб пока нет.
+        </div>
+    </section>
+</main>
+</body>
+</html>

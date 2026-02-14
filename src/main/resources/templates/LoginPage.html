@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Авторизация</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <!-- если header не нужен на логине — НЕ подключай header.css -->
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+
+<body>
+<main class="page page-auth">
+    <div class="card card-auth">
+        <h1>Вход</h1>
+        <div class="hint">Войдите в аккаунт сервиса психологической поддержки</div>
+
+        <div class="error" th:if="${error}" th:text="${error}"></div>
+        <div class="ok" th:if="${success}" th:text="${success}"></div>
+
+        <div class="error" th:if="${param.error}">Неверный email или пароль</div>
+        <div class="ok" th:if="${param.logout}">Вы вышли из аккаунта</div>
+
+        <form th:action="@{/login}" method="post">
+
+            <label>Email</label>
+            <input type="email" name="email" placeholder="name@example.com" required maxlength="50"/>
+
+            <label>Пароль</label>
+            <input type="password" name="password" placeholder="Введите пароль" required minlength="6" maxlength="72"/>
+
+            <div class="actions auth-actions">
+
+                <a th:href="@{/ForgotPassword}">Забыли пароль?</a>
+            </div>
+
+            <button class="btn" type="submit">Войти</button>
+            <div class="hint" style="margin-top:12px;">
+                Нет аккаунта? <a th:href="@{/RegistrationPage}">Зарегистрироваться</a>
+            </div>
+        </form>
+    </div>
+</main>
+</body>
+</html>

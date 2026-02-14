@@ -1,0 +1,83 @@
+/* =========================
+   psy-library-create.css (responsive)
+   ========================= */
+* { box-sizing: border-box; }
+
+.page{
+  max-width: 980px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+.topbar{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  flex-wrap: wrap;
+}
+
+.page-title{
+  margin: 0;
+  font-size: 22px;
+  color: #355f55;
+}
+
+.back-link{
+  color: #5fa394;
+  text-decoration: none;
+  font-weight: 600;
+}
+.back-link:hover{ text-decoration: underline; }
+
+.create-card{
+  width: min(760px, 100%);
+  margin: 0 auto;
+}
+
+/* скрытие форм */
+.hidden{ display: none; }
+
+/* textarea — чуть комфортнее */
+.create-card textarea{
+  min-height: 160px;
+  resize: vertical;
+}
+
+/* блок кнопок */
+.actions{
+  margin-top: 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.actions .btn{
+  width: auto;
+  margin-top: 0;
+  padding: 10px 14px;
+  min-height: 44px;
+}
+
+/* чтобы file input не вылезал */
+.create-card input[type="file"]{
+  width: 100%;
+  max-width: 100%;
+}
+
+/* =========================
+   RESPONSIVE
+   ========================= */
+@media (max-width: 640px){
+  .page{ padding: 0 12px; margin: 16px auto; }
+  .page-title{ font-size: 20px; }
+  .topbar{ margin: 14px 0 10px; }
+  .actions{ flex-direction: column; align-items: stretch; }
+  .actions .btn{ width: 100%; }
+}
+
+@media (max-width: 420px){
+  .create-card textarea{ min-height: 140px; }
+}

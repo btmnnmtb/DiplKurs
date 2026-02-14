@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Мои записи</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}" />
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+
+
+    <link rel="stylesheet" th:href="@{/css/appointments.css}" />
+</head>
+<body>
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+<main class="page">
+    <section class="card appointments">
+        <div class="appointments-head">
+            <h1>Мои записи</h1>
+            <p class="hint">Здесь показаны ближайшие приёмы. Вы можете отменить или перенести запись.</p>
+        </div>
+
+        <div class="appointments-list">
+
+            <!-- пусто -->
+            <div class="appt-empty" th:if="${#lists.isEmpty(records)}">
+                <div class="appt-empty-title">Пока нет активных записей</div>
+                <div class="hint">Когда вы запишетесь к психологу, запись появится здесь.</div>
+            </div>
+
+            <!-- список -->
+            <article class="appt" th:each="rec : ${records}">
+
+                <div class="appt-left">
+                    <div class="appt-avatar" aria-hidden="true">
+                        <img class="avatar"
+                             th:src="${(rec.slot.psychologist != null and rec.slot.psychologist.avatarFile != null)
+              ? '/api/files/' + rec.slot.psychologist.avatarFile.id
+              : '/images/default-avatar.png'}"
+                             alt="Аватар психолога">
+                    </div>
+
+                    <div class="appt-info">
+                        <div class="appt-topline">
+                           <span class="appt-time"
+                                 th:text="${#temporals.format(
+          rec.slot.startAt.atZoneSameInstant(T(java.time.ZoneId).of('Europe/Moscow')),
+          'EEE, d MMM • HH:mm'
+      )}">
+</span>
+                            <span class="appt-status appt-status--ok"
+                                  th:text="${rec.status.name}">
+
+          </span>
+                        </div>
+
+                        <div class="appt-name">
+                        <span th:text="${rec.slot.psychologist != null ?
+    ( (rec.slot.psychologist.surname?:'') + ' ' + (rec.slot.psychologist.name?:'') + ' ' + (rec.slot.psychologist.midlename?:'') )
+    : '—'}"></span>
+                        </div>
+
+                        <div class="appt-place"
+                             th:text="'Место: ' + ${rec.location.name}">
+                            Место: ...
+                        </div>
+
+                        <div class="appt-meta">
+
+                            <span class="appt-chip">60 минут</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="appt-actions">
+                    <button class="btn btn-outline"
+                            type="button"
+                            th:attr="data-rec-id=${rec.id}">
+                        Перенести
+                    </button>
+
+                    <!-- Отмена -->
+                    <form th:action="@{'/records/' + ${rec.id} + '/cancel'}" method="post">
+                        <button class="btn btn-danger" type="submit">Отменить</button>
+                    </form>
+                </div>
+
+
+            </article>
+
+        </div>
+
+
+    </section>
+</main>
+<!-- MODAL: reschedule -->
+<div class="modal-backdrop" id="rescheduleBackdrop" hidden></div>
+
+<div class="modal" id="rescheduleModal" role="dialog" aria-modal="true" aria-labelledby="rescheduleTitle" hidden>
+    <div class="modal-card">
+        <div class="modal-head">
+            <h2 id="rescheduleTitle">Перенести запись</h2>
+            <button class="modal-close" type="button" id="rescheduleClose" aria-label="Закрыть">×</button>
+        </div>
+
+        <div class="modal-body">
+            <p class="hint" id="rescheduleHint">Выберите новое время.</p>
+
+            <label class="modal-label" for="newSlotSelect">Свободные слоты</label>
+            <select id="newSlotSelect" class="modal-select">
+                <option value="">Загрузка...</option>
+            </select>
+
+            <div class="modal-error" id="rescheduleError" hidden></div>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-outline" type="button" id="rescheduleCancelBtn">Отмена</button>
+
+            <form id="rescheduleForm" method="post">
+                <input type="hidden" name="newSlotId" id="newSlotIdInput">
+                <button class="btn" type="submit" id="rescheduleSubmitBtn" disabled>Перенести</button>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        const modal = document.getElementById('rescheduleModal');
+        const backdrop = document.getElementById('rescheduleBackdrop');
+        const closeBtn = document.getElementById('rescheduleClose');
+        const cancelBtn = document.getElementById('rescheduleCancelBtn');
+
+        const select = document.getElementById('newSlotSelect');
+        const errorBox = document.getElementById('rescheduleError');
+
+        const form = document.getElementById('rescheduleForm');
+        const newSlotIdInput = document.getElementById('newSlotIdInput');
+        const submitBtn = document.getElementById('rescheduleSubmitBtn');
+
+        let currentRecId = null;
+
+        function openModal() {
+            modal.hidden = false;
+            backdrop.hidden = false;
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            modal.hidden = true;
+            backdrop.hidden = true;
+            document.body.style.overflow = '';
+            currentRecId = null;
+
+            // reset
+            select.innerHTML = '<option value="">Загрузка...</option>';
+            errorBox.hidden = true;
+            errorBox.textContent = '';
+            submitBtn.disabled = true;
+            newSlotIdInput.value = '';
+        }
+
+        async function loadSlots(recId) {
+            try {
+                errorBox.hidden = true;
+                select.innerHTML = '<option value="">Загрузка...</option>';
+                submitBtn.disabled = true;
+
+                const resp = await fetch(`/records/${recId}/available-slots`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                if (!resp.ok) throw new Error('Не удалось загрузить слоты');
+
+                const slots = await resp.json(); // [{id, label}]
+                if (!Array.isArray(slots) || slots.length === 0) {
+                    select.innerHTML = '<option value="">Нет свободных слотов</option>';
+                    return;
+                }
+
+                select.innerHTML = '<option value="">— выберите время —</option>';
+                for (const s of slots) {
+                    const opt = document.createElement('option');
+                    opt.value = s.id;
+                    opt.textContent = s.label;
+                    select.appendChild(opt);
+                }
+            } catch (e) {
+                select.innerHTML = '<option value="">Ошибка загрузки</option>';
+                errorBox.textContent = e.message || 'Ошибка';
+                errorBox.hidden = false;
+            }
+        }
+
+        // click on "Перенести"
+        document.addEventListener('click', async (e) => {
+            const btn = e.target.closest('button[data-rec-id]');
+            if (!btn) return;
+
+            currentRecId = btn.getAttribute('data-rec-id');
+
+            // form action под конкретную запись
+            form.action = `/records/${currentRecId}/reschedule`;
+
+            openModal();
+            await loadSlots(currentRecId);
+        });
+
+        // select change
+        select.addEventListener('change', () => {
+            const val = select.value;
+            newSlotIdInput.value = val;
+            submitBtn.disabled = !val;
+        });
+
+        // close actions
+        closeBtn.addEventListener('click', closeModal);
+        cancelBtn.addEventListener('click', closeModal);
+        backdrop.addEventListener('click', closeModal);
+        document.addEventListener('keydown', (e) => {
+            if (!modal.hidden && e.key === 'Escape') closeModal();
+        });
+    })();
+</script>
+
+
+</body>
+</html>
