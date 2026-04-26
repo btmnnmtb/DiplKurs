@@ -66,4 +66,16 @@ public interface ScheduleSlotsRepository extends JpaRepository<ScheduleSlots, In
             @Param("freeStatus") String freeStatus,
             @Param("now") OffsetDateTime now
     );
+    @Query("""
+   select s from ScheduleSlots s
+   where s.psychologist.id = :psyId
+     and s.startAt > :after
+     and s.status.id = :statusId
+   order by s.startAt asc
+""")
+    List<ScheduleSlots> findFreeByPsychologistAfter(
+            @Param("psyId") Integer psyId,
+            @Param("after") OffsetDateTime after,
+            @Param("statusId") Integer statusId
+    );
 }

@@ -1,0 +1,144 @@
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 35, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 9999;
+}
+
+.modal-overlay.open {
+    display: flex;
+}
+
+.modal-card {
+    width: min(760px, 100%);
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+    background: #ffffff;
+    border-radius: 22px;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.18);
+    border: 1px solid #e4ece8;
+}
+
+.modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px;
+    border-bottom: 1px solid #edf3f0;
+}
+
+.modal-title {
+    margin: 0;
+    font-size: 24px;
+    color: #2f4f46;
+}
+
+.modal-close {
+    border: none;
+    background: transparent;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+    color: #58756d;
+}
+
+.modal-body {
+    padding: 22px;
+}
+
+.video-report-student {
+    margin-bottom: 14px;
+}
+
+.muted {
+    color: #6f857e;
+    font-size: 14px;
+}
+
+.modal-error {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #fff1f1;
+    border: 1px solid #efc5c5;
+    color: #a04343;
+    font-size: 14px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.field {
+    margin-bottom: 14px;
+}
+
+.label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #31564d;
+}
+
+.input {
+    width: 100%;
+    border: 1px solid #d7e4df;
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 14px;
+    outline: none;
+    background: #fff;
+}
+
+.input:focus {
+    border-color: #86c3af;
+    box-shadow: 0 0 0 4px rgba(134, 195, 175, 0.16);
+}
+
+.textarea {
+    resize: vertical;
+    min-height: 110px;
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.checkbox-row label {
+    margin: 0;
+    color: #355a50;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 18px 22px 22px;
+    border-top: 1px solid #edf3f0;
+}
+
+.btn-outline {
+    background: #fff;
+    color: #3e6258;
+    border: 1px solid #cfe0da;
+}
+
+@media (max-width: 720px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .modal-actions {
+        flex-direction: column;
+    }
+}

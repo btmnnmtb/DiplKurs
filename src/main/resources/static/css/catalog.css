@@ -381,8 +381,110 @@
   max-height: calc(100vh - 48px);
   overflow: auto;
 }
+.toast{
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2000;
+  min-width: 280px;
+  max-width: 420px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(0,0,0,.18);
+  color: #fff;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .25s ease, transform .25s ease;
+}
+
+.toast.show{
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast-success{
+  background: linear-gradient(180deg, #8fc5b5, #79b3a3);
+}
+
+.toast-error{
+  background: #d9534f;
+}
 
 @media (max-width: 640px){
   .modal-overlay{ padding: 12px; }
   .modal-overlay .modal-card{ width: 100%; }
+   .toast{
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      min-width: 0;
+      max-width: none;
+    }
+}
+/* =========================
+   Кнопки внутри consultModal / bookingModal
+   ========================= */
+.modal-overlay .btn-primary,
+.modal-overlay .btn-secondary{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 40px;
+  padding: 10px 14px;
+  border-radius: 14px;
+
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+
+  white-space: normal;
+  word-break: break-word;
+
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease;
+  border: none;
+}
+
+.modal-overlay .btn-primary{
+  background: linear-gradient(180deg, #8fc5b5, #79b3a3);
+  color: #fff;
+}
+
+.modal-overlay .btn-secondary{
+  background: #f4fbf8;
+  color: #2f5f55;
+  border: 1px solid #d7e6e1;
+}
+
+.modal-overlay .btn-primary:hover,
+.modal-overlay .btn-secondary:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(60, 120, 100, 0.18);
+}
+
+.modal-overlay .modal-actions{
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.modal-overlay .form-actions .btn-primary,
+.modal-overlay .form-actions .btn-secondary{
+  flex: 1;
+}
+
+@media (max-width: 520px){
+  .modal-overlay .form-actions{
+    flex-direction: column;
+  }
+
+  .modal-overlay .form-actions .btn-primary,
+  .modal-overlay .form-actions .btn-secondary{
+    width: 100%;
+  }
 }

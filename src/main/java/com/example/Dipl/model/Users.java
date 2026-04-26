@@ -3,6 +3,8 @@ package com.example.Dipl.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.OffsetDateTime;
+
 @Entity
 @Table(
         name = "users",
@@ -54,6 +56,11 @@ public class Users {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "avatar_file_id")
     private UserFile avatarFile;
+    @Column(name = "reset_code", length = 10)
+    private String resetCode;
+
+    @Column(name = "reset_code_expires_at")
+    private OffsetDateTime resetCodeExpiresAt;
 
 
 }

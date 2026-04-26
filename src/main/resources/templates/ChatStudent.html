@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Чат с психологом</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}" />
+    <link rel="stylesheet" th:href="@{/css/header.css}" />
+    <link rel="stylesheet" th:href="@{/css/chat.css}" />
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<main class="page">
+    <section class="card chat-page">
+
+        <div class="chat-head">
+            <div class="chat-head-left">
+                <a class="chat-back" th:href="@{/recordsPage}">← Назад</a>
+
+                <div class="chat-user">
+                    <div class="chat-avatar">
+                        <img class="avatar"
+                             th:src="${psychologist != null and psychologist.avatarFile != null
+                        ? '/api/files/' + psychologist.avatarFile.id
+                        : '/images/default-avatar.png'}"
+                             alt="Аватар психолога">
+                    </div>
+
+                    <div class="chat-user-info">
+                        <h1 class="chat-title"
+                            th:text="${psychologist != null
+                       ? ((psychologist.surname?:'') + ' ' + (psychologist.name?:'') + ' ' + (psychologist.midlename?:''))
+                       : 'Психолог'}">
+                            Иванов Иван Иванович
+                        </h1>
+                        <div class="chat-subtitle">Личный чат студента с психологом</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-body" id="chatBody">
+            <div class="hint">Загрузка сообщений...</div>
+        </div>
+
+        <form class="chat-form" id="chatForm">
+            <textarea
+                    class="chat-input"
+                    id="messageInput"
+                    name="messageText"
+                    rows="2"
+                    placeholder="Введите сообщение..."></textarea>
+
+            <div class="chat-form-actions">
+                <button type="submit" class="btn" id="sendBtn">Отправить</button>
+            </div>
+        </form>
+
+    </section>
+</main>
+
+<script th:inline="javascript">
+    const conversationId = [[${conversationId}]];
+    const slotId = [[${slotId}]];
+
+    const studentName = [[${student != null
+        ? ((student.surname?:'') + ' ' + (student.name?:'') + ' ' + (student.midlename?:''))
+        : 'Студент'}]];
+
+    const studentAvatar = [[${student != null and student.avatarFile != null
+        ? '/api/files/' + student.avatarFile.id
+        : '/images/default-avatar.png'}]];
+
+    const psychologistName = [[${psychologist != null
+        ? ((psychologist.surname?:'') + ' ' + (psychologist.name?:'') + ' ' + (psychologist.midlename?:''))
+        : 'Психолог'}]];
+
+    const psychologistAvatar = [[${psychologist != null and psychologist.avatarFile != null
+        ? '/api/files/' + psychologist.avatarFile.id
+        : '/images/default-avatar.png'}]];
+</script>
+
+<script>
+    const chatBody = document.getElementById('chatBody');
+    const chatForm = document.getElementById('chatForm');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    let lastRenderedSignature = '';
+
+    function escapeHtml(value) {
+        return (value || '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#039;');
+    }
+
+    function formatDateTime(dateTimeString) {
+        if (!dateTimeString) return '';
+        const date = new Date(dateTimeString);
+        if (Number.isNaN(date.getTime())) return dateTimeString;
+
+        const dd = String(date.getDate()).padStart(2, '0');
+        const mm = String(date.getMonth() + 1).padStart(2, '0');
+        const yyyy = date.getFullYear();
+        const hh = String(date.getHours()).padStart(2, '0');
+        const min = String(date.getMinutes()).padStart(2, '0');
+
+        return `${dd}.${mm}.${yyyy} ${hh}:${min}`;
+    }
+
+    function buildSignature(messages) {
+        return JSON.stringify(messages.map(m => ({
+            id: m.id,
+            text: m.messageText,
+            createdAt: m.createdAt
+        })));
+    }
+
+    function renderMessages(messages) {
+        if (!Array.isArray(messages) || messages.length === 0) {
+            chatBody.innerHTML = '<div class="hint">Сообщений пока нет</div>';
+            return;
+        }
+
+        let html = '';
+
+        for (const msg of messages) {
+            const isMine = !!msg.mine;
+
+            const rowClass = isMine ? 'chat-row chat-row--me' : 'chat-row chat-row--other';
+            const bubbleClass = isMine ? 'chat-bubble chat-bubble--me' : 'chat-bubble chat-bubble--other';
+
+            const senderName = isMine ? studentName : psychologistName;
+            const senderAvatar = isMine ? studentAvatar : psychologistAvatar;
+
+            html += `
+                <div class="${rowClass}">
+                    ${!isMine ? `
+                        <div class="chat-message-user">
+                            <img class="chat-message-avatar" src="${escapeHtml(senderAvatar)}" alt="${escapeHtml(senderName)}">
+                        </div>
+                    ` : ''}
+
+                    <div class="chat-message-content">
+                        <div class="chat-message-author ${isMine ? 'chat-message-author--me' : ''}">
+                            ${escapeHtml(senderName)}
+                        </div>
+
+                        <div class="${bubbleClass}">
+                            <div class="chat-text">${escapeHtml(msg.messageText || '')}</div>
+                            <div class="chat-meta">
+                                <span>${escapeHtml(formatDateTime(msg.createdAt))}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${isMine ? `
+                        <div class="chat-message-user">
+                            <img class="chat-message-avatar" src="${escapeHtml(senderAvatar)}" alt="${escapeHtml(senderName)}">
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        chatBody.innerHTML = html;
+        chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    async function loadMessages() {
+        try {
+            const response = await fetch(`/chat/api/conversations/${conversationId}/messages`, {
+                headers: { 'Accept': 'application/json' }
+            });
+
+            if (!response.ok) {
+                throw new Error('Не удалось загрузить сообщения');
+            }
+
+            const messages = await response.json();
+            const signature = buildSignature(messages);
+
+            if (signature !== lastRenderedSignature) {
+                renderMessages(messages);
+                lastRenderedSignature = signature;
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    chatForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const text = messageInput.value.trim();
+        if (!text) return;
+
+        sendBtn.disabled = true;
+
+        try {
+            const response = await fetch(`/chat/api/conversations/${conversationId}/messages`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ messageText: text })
+            });
+
+            if (!response.ok) {
+                throw new Error('Не удалось отправить сообщение');
+            }
+
+            messageInput.value = '';
+            await loadMessages();
+        } catch (e) {
+            console.error(e);
+            alert('Ошибка отправки сообщения');
+        } finally {
+            sendBtn.disabled = false;
+            messageInput.focus();
+        }
+    });
+
+    loadMessages();
+    setInterval(loadMessages, 3000);
+</script>
+
+</body>
+</html>

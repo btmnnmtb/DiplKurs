@@ -41,4 +41,7 @@ public class StudentRegisterRequest {
     @NotBlank
     @Size(min = 6, max = 72)
     private String passwordRepeat;
+
+    @AssertTrue(message = "Необходимо согласиться с политикой конфиденциальности")
+    private boolean privacyAccepted;
 }

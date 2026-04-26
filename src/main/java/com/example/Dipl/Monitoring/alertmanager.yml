@@ -1,0 +1,23 @@
+global:
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: 'isip_m.a.kvashnin@mpt.ru'
+  smtp_auth_username: 'isip_m.a.kvashnin@mpt.ru'
+  smtp_auth_password: 'pkurdjcdfiblpdwl'
+  smtp_require_tls: true
+
+route:
+  group_by: ['alertname', 'job', 'instance']
+  group_wait: 5s
+  group_interval: 30s
+  repeat_interval: 1h
+  receiver: notify_all
+
+receivers:
+  - name: notify_all
+    webhook_configs:
+      - url: 'http://alertmanager-bot:8080'
+        send_resolved: true
+    email_configs:
+      - to: 'isip_m.a.kvashnin@mpt.ru'
+        send_resolved: true
+

@@ -22,14 +22,18 @@
 
         <div class="appointments-list">
 
-            <!-- пусто -->
             <div class="appt-empty" th:if="${#lists.isEmpty(records)}">
                 <div class="appt-empty-title">Пока нет активных записей</div>
                 <div class="hint">Когда вы запишетесь к психологу, запись появится здесь.</div>
             </div>
 
-            <!-- список -->
-            <article class="appt" th:each="rec : ${records}">
+            <article class="appt"
+                     th:each="rec : ${records}"
+                     th:with="
+            now=${T(java.time.OffsetDateTime).now()},
+            isClosed=${rec.status.name == 'Завершен' or rec.status.name == 'Отменен'},
+            isChatTime=${!now.isBefore(rec.slot.startAt) and now.isBefore(rec.slot.endAt)}
+         ">
 
                 <div class="appt-left">
                     <div class="appt-avatar" aria-hidden="true">
@@ -75,14 +79,39 @@
                 <div class="appt-actions">
                     <button class="btn btn-outline"
                             type="button"
+                            th:if="${rec.status.name == 'Завершен'}"
+                            th:attr="data-report-rec-id=${rec.id},
+                     data-psy-name=${rec.slot.psychologist != null ?
+                     ((rec.slot.psychologist.surname?:'') + ' ' + (rec.slot.psychologist.name?:'') + ' ' + (rec.slot.psychologist.midlename?:'')) : '—'}">
+                        Результаты приема
+                    </button>
+
+                    <button class="btn btn-outline"
+                            type="button"
+                            th:if="${!isClosed}"
                             th:attr="data-rec-id=${rec.id}">
                         Перенести
                     </button>
 
-                    <!-- Отмена -->
-                    <form th:action="@{'/records/' + ${rec.id} + '/cancel'}" method="post">
+                    <a class="btn"
+                    th:if="${!isClosed and isChatTime and rec.location.name == 'Через чат'}"
+
+                    th:href="@{/student/chat/start/{recordId}(recordId=${rec.id})}">
+                        Начать чат
+                    </a>
+
+                    <a class="btn"
+                       th:if="${!isClosed and isChatTime and rec.location.name == 'Видеочат'}"
+                       th:href="@{/video/{registrationId}(registrationId=${rec.id})}">
+                        Начать видеочат
+                    </a>
+
+                    <form th:if="${!isClosed}"
+                          th:action="@{'/records/' + ${rec.id} + '/cancel'}"
+                          method="post">
                         <button class="btn btn-danger" type="submit">Отменить</button>
                     </form>
+
                 </div>
 
 
@@ -121,6 +150,58 @@
                 <input type="hidden" name="newSlotId" id="newSlotIdInput">
                 <button class="btn" type="submit" id="rescheduleSubmitBtn" disabled>Перенести</button>
             </form>
+        </div>
+    </div>
+</div>
+<div id="therapyReportModal" class="modal-overlay" hidden>
+    <div class="modal-card report-view-card" role="dialog" aria-modal="true" aria-labelledby="therapyReportTitle">
+        <div class="modal-head">
+            <h2 class="modal-title" id="therapyReportTitle">Отчёт психолога</h2>
+            <button class="modal-close" type="button" id="therapyReportCloseBtn" aria-label="Закрыть">×</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="muted" style="margin:0 0 12px;">
+                Психолог: <b id="trPsychologistName">—</b>
+            </div>
+
+            <div id="therapyReportError" class="modal-error" hidden></div>
+
+            <div class="form-grid">
+                <div class="field">
+                    <label class="label">Состояние до приёма</label>
+                    <input id="trStateBefore" class="input" readonly />
+                </div>
+
+                <div class="field">
+                    <label class="label">Состояние после приёма</label>
+                    <input id="trStateAfter" class="input" readonly />
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="label">Заметки по консультации</label>
+                <textarea id="trSessionNotes" class="input textarea" rows="5" readonly></textarea>
+            </div>
+
+            <div class="field">
+                <label class="label">Рекомендации</label>
+                <textarea id="trRecommendations" class="input textarea" rows="4" readonly></textarea>
+            </div>
+
+            <div class="field">
+                <label class="label">Повторная консультация</label>
+                <input id="trFollowUp" class="input" readonly />
+            </div>
+
+            <div class="field">
+                <label class="label">Дата создания отчёта</label>
+                <input id="trCreatedAt" class="input" readonly />
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" class="btn btn-outline" id="therapyReportCancelBtn">Закрыть</button>
         </div>
     </div>
 </div>
@@ -222,7 +303,130 @@
         });
     })();
 </script>
+<script>
+    const therapyReportModal = document.getElementById('therapyReportModal');
+    const therapyReportCloseBtn = document.getElementById('therapyReportCloseBtn');
+    const therapyReportCancelBtn = document.getElementById('therapyReportCancelBtn');
+    const therapyReportError = document.getElementById('therapyReportError');
 
+    function openTherapyReportModal() {
+        therapyReportModal.hidden = false;
+        therapyReportModal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeTherapyReportModal() {
+        therapyReportModal.classList.remove('open');
+        therapyReportModal.hidden = true;
+        document.body.style.overflow = '';
+        setTherapyReportError('');
+    }
+
+    function setTherapyReportError(msg) {
+        if (!msg) {
+            therapyReportError.hidden = true;
+            therapyReportError.textContent = '';
+        } else {
+            therapyReportError.hidden = false;
+            therapyReportError.textContent = msg;
+        }
+    }
+
+    function formatReportDate(dateTimeString) {
+        if (!dateTimeString) return '—';
+        const date = new Date(dateTimeString);
+        if (Number.isNaN(date.getTime())) return dateTimeString;
+
+        const dd = String(date.getDate()).padStart(2, '0');
+        const mm = String(date.getMonth() + 1).padStart(2, '0');
+        const yyyy = date.getFullYear();
+        const hh = String(date.getHours()).padStart(2, '0');
+        const min = String(date.getMinutes()).padStart(2, '0');
+
+        return `${dd}.${mm}.${yyyy} ${hh}:${min}`;
+    }
+
+    function fillTherapyReport(data, psychologistName) {
+        document.getElementById('trPsychologistName').value = '';
+        document.getElementById('trPsychologistName').textContent = psychologistName || '—';
+
+        document.getElementById('trStateBefore').value =
+            data.emotionalStateBefore ?? '—';
+
+        document.getElementById('trStateAfter').value =
+            data.emotionalStateAfter ?? '—';
+
+        document.getElementById('trSessionNotes').value =
+            data.sessionNotes ?? '';
+
+        document.getElementById('trRecommendations').value =
+            data.recommendations ?? '';
+
+        document.getElementById('trFollowUp').value =
+            data.followUpNeeded ? 'Требуется' : 'Не требуется';
+
+        document.getElementById('trCreatedAt').value =
+            formatReportDate(data.createdAt);
+    }
+
+    async function loadTherapyReport(recordId, psychologistName) {
+        setTherapyReportError('');
+
+        document.getElementById('trPsychologistName').textContent = psychologistName || '—';
+        document.getElementById('trStateBefore').value = '';
+        document.getElementById('trStateAfter').value = '';
+        document.getElementById('trSessionNotes').value = '';
+        document.getElementById('trRecommendations').value = '';
+        document.getElementById('trFollowUp').value = '';
+        document.getElementById('trCreatedAt').value = '';
+
+        openTherapyReportModal();
+
+        try {
+            const res = await fetch(`/records/${recordId}/therapy-report`, {
+                headers: { 'Accept': 'application/json' }
+            });
+
+            if (res.status === 404) {
+                setTherapyReportError('Отчёт по этой консультации не найден');
+                return;
+            }
+
+            if (!res.ok) {
+                setTherapyReportError('Не удалось загрузить отчёт: ' + res.status);
+                return;
+            }
+
+            const data = await res.json();
+            fillTherapyReport(data, psychologistName);
+        } catch (e) {
+            setTherapyReportError('Ошибка соединения');
+        }
+    }
+
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-report-rec-id]');
+        if (!btn) return;
+
+        const recordId = btn.getAttribute('data-report-rec-id');
+        const psychologistName = btn.getAttribute('data-psy-name') || '—';
+
+        loadTherapyReport(recordId, psychologistName);
+    });
+
+    therapyReportCloseBtn?.addEventListener('click', closeTherapyReportModal);
+    therapyReportCancelBtn?.addEventListener('click', closeTherapyReportModal);
+
+    therapyReportModal?.addEventListener('click', (e) => {
+        if (e.target === therapyReportModal) closeTherapyReportModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && therapyReportModal && !therapyReportModal.hidden) {
+            closeTherapyReportModal();
+        }
+    });
+</script>
 
 </body>
 </html>

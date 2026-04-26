@@ -13,21 +13,23 @@ public interface PsyProfileRepository extends JpaRepository<PsyProfile, Integer>
     Optional<PsyProfile> findByUserId(Integer userId);
 
     @Query("""
-                select new com.example.Dipl.DTOModel.PsychologistCardDto(
-                    u.id,
-                    concat(coalesce(u.surname, ''), ' ', coalesce(u.name, ''), ' ', coalesce(u.midlename, '')),
-                    u.age,
-                    case when af is null then null else concat('/api/files/', af.id) end,
-                    pp.workExperience,
-                    e.name
-                )
-                from PsyProfile pp
-                join pp.user u
-                join pp.education e
-                left join u.avatarFile af
-                where u.role_id.roleName = 'Психолог'
-                order by u.surname asc, u.name asc
-            """)
+            select new com.example.Dipl.DTOModel.PsychologistCardDto(
+                u.id,
+                concat(coalesce(u.surname, ''), ' ', coalesce(u.name, ''), ' ', coalesce(u.midlename, '')),
+                u.age,
+                case when af is null then null else concat('/api/files/', af.id) end,
+                pp.workExperience,
+                e.name,
+                null,
+                null
+            )
+            from PsyProfile pp
+            join pp.user u
+            join pp.education e
+            left join u.avatarFile af
+            where u.role_id.roleName = 'Психолог'
+            order by u.surname asc, u.name asc
+        """)
     List<PsychologistCardDto> findCatalogCards();
     @Query("""
     select trim(concat(

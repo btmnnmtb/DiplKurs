@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Подтверждение регистрации</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/auth.css}">
+</head>
+<body>
+<main class="page page-auth">
+    <div class="card card-auth">
+        <h1>Подтверждение регистрации</h1>
+        <div class="hint">Введите код, который был отправлен на вашу почту</div>
+
+        <div class="error" th:if="${error}" th:text="${error}"></div>
+        <div class="ok" th:if="${success}" th:text="${success}"></div>
+
+        <form th:action="@{/RegistrationConfirm}"
+              th:object="${confirmDto}"
+              method="post">
+
+            <input type="hidden" th:field="*{email}"/>
+
+            <label>Email</label>
+            <input type="text" th:value="*{email}" readonly/>
+
+            <label>Код подтверждения</label>
+            <input type="text"
+                   th:field="*{code}"
+                   placeholder="Введите код из письма"
+                   required
+                   maxlength="6"/>
+
+            <div class="field-error"
+                 th:if="${#fields.hasErrors('code')}"
+                 th:errors="*{code}"></div>
+
+            <div class="field-error"
+                 th:if="${#fields.hasErrors('email')}"
+                 th:errors="*{email}"></div>
+
+            <div class="actions auth-actions">
+                <a th:href="@{/RegistrationPage}">Вернуться к регистрации</a>
+                <a th:href="@{/LoginPage}">Ко входу</a>
+            </div>
+
+            <button class="btn" type="submit">Подтвердить регистрацию</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

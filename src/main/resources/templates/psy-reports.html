@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Отчёты по консультациям</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/psy-reports.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${role}, ${username})}"></div>
+
+<main class="page reports-page">
+    <section class="card reports-card">
+        <div class="reports-head">
+            <h1>Отчёты по консультациям</h1>
+            <p class="hint">
+                Здесь отображаются все отчёты, которые вы оформили по проведённым консультациям.
+            </p>
+        </div>
+
+        <div th:if="${#lists.isEmpty(reports)}" class="empty">
+            Пока нет ни одного сохранённого отчёта.
+        </div>
+
+        <div th:if="${!#lists.isEmpty(reports)}" class="reports-list">
+            <div class="report-item" th:each="report : ${reports}">
+                <div class="report-top">
+                    <div>
+                        <div class="report-student">
+                            Студент:
+                            <span th:text="${report.student.surname + ' ' + report.student.name}">Иванов Иван</span>
+                        </div>
+                        <div class="report-date"
+                             th:text="${#temporals.format(report.createdAt, 'dd.MM.yyyy HH:mm')}">
+                            01.04.2026 14:30
+                        </div>
+                    </div>
+
+                    <div class="report-badge"
+                         th:classappend="${report.followUpNeeded} ? ' badge-follow' : ' badge-done'">
+                        <span th:text="${report.followUpNeeded} ? 'Нужно сопровождение' : 'Без повторного сопровождения'">
+                            Статус
+                        </span>
+                    </div>
+                </div>
+
+                <div class="report-grid">
+                    <div class="report-box">
+                        <div class="box-title">Состояние до</div>
+                        <div class="box-value"
+                             th:text="${report.emotionalStateBefore != null ? report.emotionalStateBefore : '—'}">
+                            6
+                        </div>
+                    </div>
+
+                    <div class="report-box">
+                        <div class="box-title">Состояние после</div>
+                        <div class="box-value"
+                             th:text="${report.emotionalStateAfter != null ? report.emotionalStateAfter : '—'}">
+                            8
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-section">
+                    <div class="section-title">Заметки по сессии</div>
+                    <div class="section-text" th:text="${report.sessionNotes}">
+                        Текст заметок
+                    </div>
+                </div>
+
+                <div class="report-section" th:if="${report.recommendations != null and !#strings.isEmpty(report.recommendations)}">
+                    <div class="section-title">Рекомендации</div>
+                    <div class="section-text" th:text="${report.recommendations}">
+                        Текст рекомендаций
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

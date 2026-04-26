@@ -1,5 +1,7 @@
 package com.example.Dipl.service;
 
+import com.example.Dipl.Config.Audit;
+import com.example.Dipl.Config.AuditAction;
 import com.example.Dipl.DTOModel.ComplaintsDashboard;
 import com.example.Dipl.model.Complaint;
 import com.example.Dipl.model.Users;
@@ -50,7 +52,7 @@ public class AdminComplaintService {
         return new ComplaintsDashboard(targets, byTarget, counts);
     }
 
-
+    @Audit(action = AuditAction.BLOCK)
     @Transactional
     public void blockStudent(Integer studentId) {
         Users student = usersRepository.findById(studentId)
@@ -63,6 +65,7 @@ public class AdminComplaintService {
         student.setStatus_id(blockedStatus);
         usersRepository.save(student);
     }
+    @Audit(action = AuditAction.UNBLOCK)
     @Transactional
     public void unblockStudent(Integer studentId) {
         Users student = usersRepository.findById(studentId)

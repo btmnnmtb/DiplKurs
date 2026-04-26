@@ -6,11 +6,14 @@
     <title>Авторизация</title>
 
     <link rel="stylesheet" th:href="@{/css/css.css}">
-    <!-- если header не нужен на логине — НЕ подключай header.css -->
     <link rel="stylesheet" th:href="@{/css/auth.css}">
+    <link rel="stylesheet" th:href="@{/css/library.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
 </head>
 
 <body>
+<div th:replace="~{fragments :: headerFragment(${role}, ${username})}"></div>
+
 <main class="page page-auth">
     <div class="card card-auth">
         <h1>Вход</h1>

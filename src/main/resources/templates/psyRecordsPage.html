@@ -30,7 +30,13 @@
             </div>
 
             <!-- список -->
-            <article class="appt" th:each="rec : ${records}">
+            <article class="appt"
+                     th:each="rec : ${records}"
+                     th:with="
+            now=${T(java.time.OffsetDateTime).now()},
+            isClosed=${rec.status.name == 'Завершен' or rec.status.name == 'Отменен'},
+            isChatTime=${!now.isBefore(rec.slot.startAt) and now.isBefore(rec.slot.endAt)}
+         ">
                 <div class="appt-left">
                     <div class="appt-avatar" aria-hidden="true">
                         <img class="avatar"
@@ -73,25 +79,44 @@
 
                 <!-- КНОПКИ ПЕРЕНОС / АНКЕТА (как было) -->
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
+
                     <button class="btn btn-outline"
                             type="button"
+                            th:if="${!isClosed}"
                             th:attr="data-rec-id=${rec.id}">
                         Перенести
                     </button>
 
                     <button class="btn btn-outline"
                             type="button"
+                            th:if="${!isClosed}"
                             th:attr="data-form-rec-id=${rec.id}">
                         Анкета
                     </button>
+
+                    <a class="btn"
+                       th:if="${!isClosed and isChatTime and rec.location.name == 'Через чат'}"
+                       th:href="@{/psy/chat/start/{recordId}(recordId=${rec.id})}">
+                        Начать чат
+                    </a>
+
+                    <a class="btn"
+                       th:if="${!isClosed and isChatTime and rec.location.name == 'Видеочат'}"
+
+                       th:href="@{/video/{registrationId}(registrationId=${rec.id})}">
+                        Начать видеочат
+                    </a>
                 </div>
 
                 <!-- действия: слева жалоба, справа отмена -->
-                <div class="appt-actions" style="grid-template-columns: 1fr 1fr;">
+                <div class="appt-actions"
+                     style="grid-template-columns: 1fr 1fr;"
+                     th:if="${!isClosed}">
+
                     <button class="btn btn-outline"
                             type="button"
                             th:attr="data-complaint-rec-id=${rec.id},
-                           data-student-name=${rec.student != null ? (rec.student.surname + ' ' + rec.student.name) : '—'}">
+                     data-student-name=${rec.student != null ? (rec.student.surname + ' ' + rec.student.name) : '—'}">
                         Пожаловаться
                     </button>
 
@@ -367,8 +392,14 @@
         document.getElementById('fmProblems').value = d.problems ?? '';
         document.getElementById('fmDuration').value =
           DURATION_LABELS[d.problemDuration] || (d.problemDuration ?? '');
-        document.getElementById('fmImpactStudy').value = (d.impactStudy ?? '');
-        document.getElementById('fmImpactSleep').value = (d.impactSleep ?? '');
+        const impactStudy =
+  d.impactStudy ?? d.impact_study ?? d.studyImpact ?? '';
+
+const impactSleep =
+  d.impactSleep ?? d.impact_sleep ?? d.sleepImpact ?? '';
+
+document.getElementById('fmImpactStudy').value = impactStudy;
+document.getElementById('fmImpactSleep').value = impactSleep;
       }catch(e){
         setFormError('Ошибка соединения');
       }

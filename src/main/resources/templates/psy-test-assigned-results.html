@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Результаты: ' + ${test.title}">Результаты назначенного теста</title>
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <style>
+        .wide-card{ width:min(1100px, calc(100% - 24px)); }
+        .table{
+            width:100%;
+            border-collapse:collapse;
+            margin-top:18px;
+        }
+        .table th, .table td{
+            padding:12px;
+            border-bottom:1px solid #e6f2ee;
+            text-align:left;
+            vertical-align:middle;
+        }
+        .table th{
+            color:#567a70;
+            font-size:13px;
+        }
+        .table td{
+            font-size:14px;
+        }
+        .badge{
+            display:inline-block;
+            padding:6px 10px;
+            border-radius:999px;
+            border:1px solid #d7e6e1;
+            font-size:12px;
+            font-weight:600;
+        }
+        .badge.done{
+            background:#eefaf4;
+            color:#2d6a4f;
+        }
+        .badge.progress{
+            background:#fff8e8;
+            color:#946200;
+        }
+        .badge.none{
+            background:#f7f8fa;
+            color:#6c757d;
+        }
+        .top-actions{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:12px;
+            flex-wrap:wrap;
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="card wide-card">
+        <div class="top-actions">
+            <div>
+                <h1 th:text="${test.title}">Название теста</h1>
+                <div class="hint" th:text="${test.description}">Описание</div>
+            </div>
+            <a class="btn-secondary" th:href="@{/psy/tests}">К списку тестов</a>
+        </div>
+
+        <div class="ok">
+            Здесь показаны все студенты, которым назначен этот тест.
+        </div>
+
+        <div th:if="${#lists.isEmpty(results)}" class="hint">
+            По этому тесту пока нет назначенных студентов.
+        </div>
+
+        <table class="table" th:if="${!#lists.isEmpty(results)}">
+            <thead>
+            <tr>
+                <th>Студент</th>
+                <th>Назначено</th>
+                <th>Статус</th>
+                <th>Завершение</th>
+                <th>Балл</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${results}">
+                <td>
+                    <strong th:text="${r.studentName}">ФИО</strong>
+                </td>
+
+                <td th:text="${r.assignedAt != null ? #temporals.format(r.assignedAt, 'dd.MM.yyyy HH:mm') : '—'}">—</td>
+
+                <td>
+                    <span class="badge done"
+                          th:if="${r.finishedAt != null}">
+                        Пройден
+                    </span>
+
+                    <span class="badge progress"
+                          th:if="${r.finishedAt == null and r.startedAt != null}">
+                        В процессе
+                    </span>
+
+                    <span class="badge none"
+                          th:if="${r.startedAt == null}">
+                        Не пройден
+                    </span>
+                </td>
+
+                <td th:text="${r.finishedAt != null ? #temporals.format(r.finishedAt, 'dd.MM.yyyy HH:mm') : '—'}">—</td>
+
+                <td th:text="${r.totalScore != null ? r.totalScore : '—'}">—</td>
+
+                <td>
+                    <a class="btn-secondary"
+                       th:if="${r.attemptId != null and r.finishedAt != null}"
+                       th:href="@{/psy/tests/{testId}/attempts/{attemptId}(testId=${test.id}, attemptId=${r.attemptId})}">
+                        Посмотреть ответы
+                    </a>
+                    <span th:if="${r.attemptId == null or r.finishedAt == null}" class="hint">—</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

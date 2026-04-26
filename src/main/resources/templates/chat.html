@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Чат со студентом</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}" />
+    <link rel="stylesheet" th:href="@{/css/header.css}" />
+    <link rel="stylesheet" th:href="@{/css/chat.css}" />
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<main class="page">
+    <section class="card chat-page">
+
+        <div class="chat-head">
+            <div class="chat-head-left">
+                <a class="chat-back" th:href="@{/psy/recordsPage}">← Назад</a>
+
+                <div class="chat-user">
+                    <div class="chat-avatar">
+                        <img class="avatar"
+                             th:src="${student != null and student.avatarFile != null
+                        ? '/api/files/' + student.avatarFile.id
+                        : '/images/default-avatar.png'}"
+                             alt="Аватар студента">
+                    </div>
+
+                    <div class="chat-user-info">
+                        <h1 class="chat-title"
+                            th:text="${student != null
+                       ? ((student.surname?:'') + ' ' + (student.name?:'') + ' ' + (student.midlename?:''))
+                       : 'Студент'}">
+                            Иванов Иван Иванович
+                        </h1>
+                        <div class="chat-subtitle">Личный чат психолога со студентом</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-head-actions">
+                <button type="button"
+                        class="btn-secondary"
+                        id="openTestResultsBtn"
+                        th:if="${studentTestAttemptsCount != null and studentTestAttemptsCount > 0}">
+                    Ответы на тесты
+                </button>
+
+                <button type="button" class="btn btn-danger" id="endChatBtn">Закончить прием</button>
+            </div>
+        </div>
+
+        <div class="chat-body" id="chatBody">
+            <div class="hint">Загрузка сообщений...</div>
+        </div>
+
+        <form class="chat-form" id="chatForm">
+            <textarea
+                    class="chat-input"
+                    id="messageInput"
+                    name="messageText"
+                    rows="2"
+                    placeholder="Введите сообщение..."></textarea>
+
+            <div class="chat-form-actions">
+                <button type="submit" class="btn" id="sendBtn">Отправить</button>
+            </div>
+        </form>
+
+    </section>
+
+    <!-- МОДАЛКА ОТЧЕТА -->
+    <div id="reportModal" class="modal-overlay">
+        <div class="modal-card report-card" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+            <div class="modal-head">
+                <h2 class="modal-title" id="reportTitle">Отчёт по приёму</h2>
+                <button class="modal-close" type="button" id="closeReportBtn" aria-label="Закрыть">×</button>
+            </div>
+
+            <div class="modal-body">
+                <div class="muted" style="margin:0 0 12px;">
+                    Студент:
+                    <b th:text="${student != null
+                       ? ((student.surname?:'') + ' ' + (student.name?:'') + ' ' + (student.midlename?:''))
+                       : 'Студент'}">
+                        Иванов Иван Иванович
+                    </b>
+                </div>
+
+                <div id="reportError" class="modal-error" style="display:none;"></div>
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label class="label" for="emotionalStateBefore">Состояние до приёма (0–10)</label>
+                        <input id="emotionalStateBefore" class="input" type="number" min="0" max="10" />
+                    </div>
+
+                    <div class="field">
+                        <label class="label" for="emotionalStateAfter">Состояние после приёма (0–10)</label>
+                        <input id="emotionalStateAfter" class="input" type="number" min="0" max="10" />
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="label" for="sessionNotes">Заметки по консультации</label>
+                    <textarea id="sessionNotes"
+                              class="input textarea"
+                              rows="5"
+                              placeholder="Опишите ход консультации, выявленные моменты, состояние студента..."></textarea>
+                </div>
+
+                <div class="field">
+                    <label class="label" for="recommendations">Рекомендации</label>
+                    <textarea id="recommendations"
+                              class="input textarea"
+                              rows="4"
+                              placeholder="Укажите рекомендации студенту"></textarea>
+                </div>
+
+                <div class="field" style="display:flex; align-items:center; gap:10px; margin-top:8px;">
+                    <input id="followUpNeeded" type="checkbox" />
+                    <label for="followUpNeeded" style="margin:0;">Требуется повторная консультация</label>
+                </div>
+            </div>
+
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" id="cancelReportBtn">Отмена</button>
+                <button type="button" class="btn btn-danger" id="saveReportBtn">Сохранить и завершить приём</button>
+            </div>
+        </div>
+    </div>
+    <div id="testResultsModal" class="modal-overlay"
+         th:if="${studentTestAttemptsCount != null and studentTestAttemptsCount > 0}">
+        <div class="modal-card test-results-card" role="dialog" aria-modal="true">
+            <div class="modal-head">
+                <h2 class="modal-title">Ответы студента на тесты</h2>
+                <button class="modal-close" type="button" id="closeTestResultsBtn" aria-label="Закрыть">×</button>
+            </div>
+
+            <div class="modal-body">
+                <div class="test-results-layout">
+                    <div>
+                        <div class="test-results-subtitle">Пройденные тесты</div>
+                        <div id="testAttemptsList" class="test-attempts-list">
+                            <div class="hint">Загрузка...</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="test-results-subtitle">Ответы</div>
+                        <div id="testAnswersBox" class="test-answers-box">
+                            <div class="hint">Выберите тест слева, чтобы посмотреть ответы.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script th:inline="javascript">
+    const conversationId = [[${conversationId}]];
+    const slotId = [[${slotId}]];
+    const studentId = [[${student != null ? student.id : null}]];
+
+    const studentName = [[${student != null
+        ? ((student.surname?:'') + ' ' + (student.name?:'') + ' ' + (student.midlename?:''))
+        : 'Студент'}]];
+
+    const studentAvatar = [[${student != null and student.avatarFile != null
+        ? '/api/files/' + student.avatarFile.id
+        : '/images/default-avatar.png'}]];
+
+    const psychologistName = [[${psychologist != null
+        ? ((psychologist.surname?:'') + ' ' + (psychologist.name?:'') + ' ' + (psychologist.midlename?:''))
+        : 'Психолог'}]];
+
+    const psychologistAvatar = [[${psychologist != null and psychologist.avatarFile != null
+        ? '/api/files/' + psychologist.avatarFile.id
+        : '/images/default-avatar.png'}]];
+</script>
+
+<script>
+    const chatBody = document.getElementById('chatBody');
+    const chatForm = document.getElementById('chatForm');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const endChatBtn = document.getElementById('endChatBtn');
+
+    const reportModal = document.getElementById('reportModal');
+    const saveReportBtn = document.getElementById('saveReportBtn');
+    const closeReportBtn = document.getElementById('closeReportBtn');
+    const cancelReportBtn = document.getElementById('cancelReportBtn');
+
+    let lastRenderedSignature = '';
+
+    function escapeHtml(value) {
+        return (value || '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replaceAll("'", '&#039;');
+    }
+
+    function formatDateTime(dateTimeString) {
+        if (!dateTimeString) return '';
+        const date = new Date(dateTimeString);
+        if (Number.isNaN(date.getTime())) return dateTimeString;
+
+        const dd = String(date.getDate()).padStart(2, '0');
+        const mm = String(date.getMonth() + 1).padStart(2, '0');
+        const yyyy = date.getFullYear();
+        const hh = String(date.getHours()).padStart(2, '0');
+        const min = String(date.getMinutes()).padStart(2, '0');
+
+        return `${dd}.${mm}.${yyyy} ${hh}:${min}`;
+    }
+
+    function buildSignature(messages) {
+        return JSON.stringify(messages.map(m => ({
+            id: m.id,
+            text: m.messageText,
+            createdAt: m.createdAt
+        })));
+    }
+
+    function renderMessages(messages) {
+        if (!Array.isArray(messages) || messages.length === 0) {
+            chatBody.innerHTML = '<div class="hint">Сообщений пока нет</div>';
+            return;
+        }
+
+        let html = '';
+
+        for (const msg of messages) {
+            const isMine = !!msg.mine;
+
+            const rowClass = isMine ? 'chat-row chat-row--me' : 'chat-row chat-row--other';
+            const bubbleClass = isMine ? 'chat-bubble chat-bubble--me' : 'chat-bubble chat-bubble--other';
+
+            const senderName = isMine ? psychologistName : studentName;
+            const senderAvatar = isMine ? psychologistAvatar : studentAvatar;
+
+            html += `
+                <div class="${rowClass}">
+                    ${!isMine ? `
+                        <div class="chat-message-user">
+                            <img class="chat-message-avatar" src="${escapeHtml(senderAvatar)}" alt="${escapeHtml(senderName)}">
+                        </div>
+                    ` : ''}
+
+                    <div class="chat-message-content">
+                        <div class="chat-message-author ${isMine ? 'chat-message-author--me' : ''}">
+                            ${escapeHtml(senderName)}
+                        </div>
+
+                        <div class="${bubbleClass}">
+                            <div class="chat-text">${escapeHtml(msg.messageText || '')}</div>
+                            <div class="chat-meta">
+                                <span>${escapeHtml(formatDateTime(msg.createdAt))}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${isMine ? `
+                        <div class="chat-message-user">
+                            <img class="chat-message-avatar" src="${escapeHtml(senderAvatar)}" alt="${escapeHtml(senderName)}">
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        chatBody.innerHTML = html;
+        chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    async function loadMessages() {
+        try {
+            const response = await fetch(`/chat/api/conversations/${conversationId}/messages`, {
+                headers: { 'Accept': 'application/json' }
+            });
+
+            if (!response.ok) {
+                throw new Error('Не удалось загрузить сообщения');
+            }
+
+            const messages = await response.json();
+            const signature = buildSignature(messages);
+
+            if (signature !== lastRenderedSignature) {
+                renderMessages(messages);
+                lastRenderedSignature = signature;
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    chatForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const text = messageInput.value.trim();
+        if (!text) return;
+
+        sendBtn.disabled = true;
+
+        try {
+            const response = await fetch(`/chat/api/conversations/${conversationId}/messages`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ messageText: text })
+            });
+
+            if (!response.ok) {
+                throw new Error('Не удалось отправить сообщение');
+            }
+
+            messageInput.value = '';
+            await loadMessages();
+        } catch (e) {
+            console.error(e);
+            alert('Ошибка отправки сообщения');
+        } finally {
+            sendBtn.disabled = false;
+            messageInput.focus();
+        }
+    });
+
+    function openReportModal() {
+        reportModal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeReportModal() {
+        reportModal.classList.remove('open');
+        document.body.style.overflow = '';
+        setReportError(null);
+    }
+
+    function setReportError(msg) {
+        const el = document.getElementById('reportError');
+        if (!msg) {
+            el.style.display = 'none';
+            el.textContent = '';
+        } else {
+            el.style.display = 'block';
+            el.textContent = msg;
+        }
+    }
+
+    endChatBtn.addEventListener('click', function () {
+        openReportModal();
+    });
+
+    closeReportBtn.addEventListener('click', closeReportModal);
+    cancelReportBtn.addEventListener('click', closeReportModal);
+
+    reportModal.addEventListener('click', function (e) {
+        if (e.target === reportModal) {
+            closeReportModal();
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && reportModal.classList.contains('open')) {
+            closeReportModal();
+        }
+    });
+
+    saveReportBtn.addEventListener('click', async function () {
+        const emotionalStateBefore = document.getElementById('emotionalStateBefore').value;
+        const emotionalStateAfter = document.getElementById('emotionalStateAfter').value;
+        const sessionNotes = document.getElementById('sessionNotes').value.trim();
+        const recommendations = document.getElementById('recommendations').value.trim();
+        const followUpNeeded = document.getElementById('followUpNeeded').checked;
+
+        if (!sessionNotes) {
+            setReportError('Заполните заметки по консультации');
+            return;
+        }
+
+        setReportError(null);
+        saveReportBtn.disabled = true;
+        endChatBtn.disabled = true;
+
+        try {
+            const reportResponse = await fetch(`/api/conversations/${conversationId}/report/${slotId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    emotionalStateBefore: emotionalStateBefore ? Number(emotionalStateBefore) : null,
+                    emotionalStateAfter: emotionalStateAfter ? Number(emotionalStateAfter) : null,
+                    sessionNotes: sessionNotes,
+                    recommendations: recommendations,
+                    followUpNeeded: followUpNeeded
+                })
+            });
+
+            if (!reportResponse.ok) {
+                throw new Error('Не удалось сохранить отчёт');
+            }
+
+            const endResponse = await fetch(`/api/conversations/${conversationId}/end/${slotId}`, {
+    method: 'POST',
+    headers: {
+        'Accept': 'application/json'
+    }
+});
+
+            if (!endResponse.ok) {
+                throw new Error('Отчёт сохранён, но не удалось завершить приём');
+            }
+
+            alert('Отчёт сохранён, приём завершён');
+            window.location.href = '/psy/recordsPage';
+
+        } catch (e) {
+            console.error(e);
+            setReportError(e.message || 'Ошибка при сохранении отчёта');
+            endChatBtn.disabled = false;
+        } finally {
+            saveReportBtn.disabled = false;
+        }
+    });
+
+    loadMessages();
+    setInterval(loadMessages, 3000);
+</script>
+<script th:src="@{/js/student-test-results-modal.js}"></script>
+</body>
+</html>

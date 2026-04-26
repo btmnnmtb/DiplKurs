@@ -1,5 +1,7 @@
 package com.example.Dipl.service;
 
+import com.example.Dipl.Config.Audit;
+import com.example.Dipl.Config.AuditAction;
 import com.example.Dipl.Config.PhoneUtils;
 import com.example.Dipl.DTOModel.PsychologistRegisterRequest;
 import com.example.Dipl.DTOModel.StudentRegisterRequest;
@@ -10,11 +12,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 import com.example.Dipl.model.Locations;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -30,15 +35,17 @@ public class RegistrationService {
     private final FileStorageService fileStorageService;
     private final PsyDocumentRepository psyDocumentRepository;
     private final LocationsRepository locationsRepository;
-
+    private final AuditLogService auditLogService;
+    @Transactional
     public void register(StudentRegisterRequest registerRequest) {
-        if(registerRequest.getPassword() == null || !registerRequest.getPassword().equals(registerRequest.getPasswordRepeat())) {
+        if (registerRequest.getPassword() == null || !registerRequest.getPassword().equals(registerRequest.getPasswordRepeat())) {
             throw new IllegalArgumentException("Пароли не совпадают");
-
         }
-        if (usersRepository.existsByEmail(registerRequest.getEmail())) {
-            throw new IllegalArgumentException("Пользователь с таким email уже существует");
 
+        String normalizedEmail = registerRequest.getEmail().trim().toLowerCase(Locale.ROOT);
+
+        if (usersRepository.existsByEmailIgnoreCase(normalizedEmail)) {
+            throw new IllegalArgumentException("Пользователь с таким email уже существует");
         }
         Roles studentRole = rolesRepository.findByRoleName("Студент")
                 .orElseThrow(() -> new IllegalStateException("Роль 'Студент' не найдена"));
@@ -52,11 +59,18 @@ public class RegistrationService {
         users.setMidlename(registerRequest.getUsersMidlename());
         users.setAge(registerRequest.getUsersAge());
         users.setPhone(PhoneUtils.normalizeRuPhone(registerRequest.getUsersPhone()));
-        users.setEmail(registerRequest.getEmail());
+        users.setEmail(normalizedEmail);
         users.setPasswordHash(passwordEncoder.encode(registerRequest.getPassword()));
         users.setRole_id(studentRole);
         users.setStatus_id(activeStatus);
+
         usersRepository.save(users);
+        auditLogService.logForEmail(
+                users.getEmail(),
+                "CREATE",
+                "Зарегистрирован новый пользователь: " + users.getEmail()
+        );
+
         
     }
     @Transactional
@@ -65,7 +79,10 @@ public class RegistrationService {
         if (r.getPassword() == null || !r.getPassword().equals(r.getPasswordRepeat())) {
             throw new IllegalArgumentException("Пароли не совпадают");
         }
-        if (usersRepository.existsByEmail(r.getEmail())) {
+
+        String normalizedEmail = r.getEmail().trim().toLowerCase(Locale.ROOT);
+
+        if (usersRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new IllegalArgumentException("Пользователь с таким email уже существует");
         }
         if (r.getEducationId() == null) {
@@ -84,7 +101,7 @@ public class RegistrationService {
         u.setMidlename(r.getUsersMidlename());
         u.setAge(r.getUsersAge());
         u.setPhone(PhoneUtils.normalizeRuPhone(r.getUsersPhone()));
-        u.setEmail(r.getEmail());
+        u.setEmail(normalizedEmail);
         u.setPasswordHash(passwordEncoder.encode(r.getPassword()));
         u.setRole_id(psyRole);
         u.setStatus_id(pending);
@@ -127,6 +144,18 @@ public class RegistrationService {
 
             psyDocumentRepository.save(doc);
         }
+        String createdEmail = u.getEmail();
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                auditLogService.logForEmail(
+                        createdEmail,
+                        "CREATE",
+                        "Зарегистрирован новый психолог: " + createdEmail
+                );
+            }
+        });
     }
 
 }

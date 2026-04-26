@@ -11,7 +11,7 @@
             <!-- LEFT: logo + user -->
             <div class="nav-left">
                 <a class="logo"
-                   th:href="${role == 'Администратор' ? '/admin' : '/MainPage'}">
+                   th:href="${role == 'Администратор' ? '/admin' : (role == 'Психолог' ? '/psyMainPage' : '/MainPage')}">
                     MindGuard
                 </a>
 
@@ -41,6 +41,8 @@
                     <li><a th:href="@{/profile}">Личный профиль</a></li>
                     <li><a href="/psy/recordsPage">Записи студентов</a></li>
                     <li><a href="/library">Публикации</a></li>
+                    <li><a href="/psy/tests">Консруктор тестов</a></li>
+                    <li><a href="/psy/chat/delete-requests">Заявки на удаление чата</a></li>
                 </th:block>
 
                 <th:block th:if="${role}=='Администратор'">
@@ -54,7 +56,9 @@
                 <th:block th:if="${role}=='Студент'">
                     <li><a href="/recordsPage">Записи</a></li>
                     <li><a th:href="@{/profile}">Личный профиль</a></li>
+                    <li><a href="/student/chats">Мои чаты</a></li>
                     <li><a href="/library">Публикации психологов</a></li>
+                    <li><a href="/tests">Психологические тесты</a></li>
                 </th:block>
 
                 <th:block th:if="${username == null}">

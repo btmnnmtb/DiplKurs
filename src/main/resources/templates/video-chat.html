@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Видеочат</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/video-chat.css}">
+    <link rel="stylesheet" th:href="@{/css/video-report-modal.css}">
+
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<main class="page">
+    <section class="card video-card">
+
+        <div class="video-head">
+            <div>
+                <h1>Видеоконсультация</h1>
+                <p class="hint">
+                    Подключите камеру и микрофон. После подключения второго участника видеосвязь начнется автоматически.
+                </p>
+            </div>
+
+
+        </div>
+
+        <hr>
+
+        <div class="video-layout">
+            <div class="remote-video-wrap">
+                <video id="remoteVideo" autoplay playsinline class="remote-video"></video>
+
+
+
+                <div class="remote-label">Собеседник</div>
+            </div>
+
+            <div class="local-video-wrap">
+                <video id="localVideo" autoplay playsinline muted class="local-video"></video>
+
+                <div class="local-label">Вы</div>
+            </div>
+        </div>
+
+        <div class="video-panels">
+            <div class="info-panel">
+                <div class="panel-title">Информация</div>
+                <div class="panel-text">
+                    Убедитесь, что браузеру разрешен доступ к камере и микрофону.
+                    Для стабильной работы лучше использовать современный браузер и защищенное соединение.
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions video-actions">
+            <button type="button" class="btn-secondary control-btn" id="toggleMicBtn">
+                Микрофон
+            </button>
+
+            <button type="button" class="btn-secondary control-btn" id="toggleCameraBtn">
+                Камера
+            </button>
+            <button type="button"
+                    class="btn-secondary control-btn"
+                    id="openTestResultsBtn"
+                    th:if="${isPsychologist and studentTestAttemptsCount != null and studentTestAttemptsCount > 0}">
+                Ответы на тесты
+            </button>
+
+            <button type="button" class="btn hangup-btn" id="hangupBtn">
+                Завершить
+            </button>
+        </div>
+
+    </section>
+    <th:block th:if="${isPsychologist}">
+        <div id="reportModal" class="modal-overlay">
+            <div class="modal-card report-card" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+                <div class="modal-head">
+                    <h2 class="modal-title" id="reportTitle">Отчёт по консультации</h2>
+                    <button class="modal-close" type="button" id="closeReportBtn" aria-label="Закрыть">×</button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="muted video-report-student">
+                        Студент:
+                        <b th:text="${student != null
+                       ? ((student.surname?:'') + ' ' + (student.name?:'') + ' ' + (student.midlename?:''))
+                       : 'Студент'}">
+                            Иванов Иван Иванович
+                        </b>
+                    </div>
+
+                    <div id="reportError" class="modal-error" style="display:none;"></div>
+
+                    <div class="form-grid">
+                        <div class="field">
+                            <label class="label" for="emotionalStateBefore">Состояние до консультации (0–10)</label>
+                            <input id="emotionalStateBefore" class="input" type="number" min="0" max="10">
+                        </div>
+
+                        <div class="field">
+                            <label class="label" for="emotionalStateAfter">Состояние после консультации (0–10)</label>
+                            <input id="emotionalStateAfter" class="input" type="number" min="0" max="10">
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label class="label" for="sessionNotes">Заметки по консультации</label>
+                        <textarea id="sessionNotes"
+                                  class="input textarea"
+                                  rows="5"
+                                  placeholder="Опишите ход консультации, состояние студента, основные выводы..."></textarea>
+                    </div>
+
+                    <div class="field">
+                        <label class="label" for="recommendations">Рекомендации</label>
+                        <textarea id="recommendations"
+                                  class="input textarea"
+                                  rows="4"
+                                  placeholder="Укажите рекомендации студенту"></textarea>
+                    </div>
+
+                    <div class="field checkbox-row">
+                        <input id="followUpNeeded" type="checkbox">
+                        <label for="followUpNeeded">Требуется повторная консультация</label>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" id="cancelReportBtn">Отмена</button>
+                    <button type="button" class="btn hangup-btn" id="saveReportBtn">Сохранить и завершить</button>
+                </div>
+            </div>
+        </div>
+    </th:block>
+    <th:block th:if="${isPsychologist and studentTestAttemptsCount != null and studentTestAttemptsCount > 0}">
+        <div id="testResultsModal" class="modal-overlay">
+            <div class="modal-card test-results-card" role="dialog" aria-modal="true">
+                <div class="modal-head">
+                    <h2 class="modal-title">Ответы студента на тесты</h2>
+                    <button class="modal-close" type="button" id="closeTestResultsBtn" aria-label="Закрыть">×</button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="test-results-layout">
+                        <div>
+                            <div class="test-results-subtitle">Пройденные тесты</div>
+                            <div id="testAttemptsList" class="test-attempts-list">
+                                <div class="hint">Загрузка...</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="test-results-subtitle">Ответы</div>
+                            <div id="testAnswersBox" class="test-answers-box">
+                                <div class="hint">Выберите тест слева, чтобы посмотреть ответы.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </th:block>
+</main>
+
+<script th:inline="javascript">
+    const roomId = [[${roomId}]];
+    const studentId = [[${student != null ? student.id : null}]];
+    const currentUserId = [[${currentUserId}]];
+    const currentUserName = [[${currentUserName}]];
+    const exitUrl = [[${exitUrl}]];
+    const isPsychologist = [[${isPsychologist}]];
+    const slotId = [[${slotId}]];
+
+    const studentName = [[${student != null
+        ? ((student.surname?:'') + ' ' + (student.name?:'') + ' ' + (student.midlename?:''))
+        : 'Студент'}]];
+
+    const psychologistName = [[${psychologist != null
+        ? ((psychologist.surname?:'') + ' ' + (psychologist.name?:'') + ' ' + (psychologist.midlename?:''))
+        : 'Психолог'}]];
+</script>
+<script th:src="@{/js/video-chat.js}"></script>
+<script th:src="@{/js/student-test-results-modal.js}"></script>
+</body>
+</html>

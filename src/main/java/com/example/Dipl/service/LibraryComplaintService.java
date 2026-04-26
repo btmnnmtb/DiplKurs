@@ -1,5 +1,7 @@
 package com.example.Dipl.service;
 
+import com.example.Dipl.Config.Audit;
+import com.example.Dipl.Config.AuditAction;
 import com.example.Dipl.model.LibraryComplaint;
 import com.example.Dipl.model.PsyLibrary;
 import com.example.Dipl.model.Users;
@@ -21,7 +23,7 @@ public class LibraryComplaintService {
     private final LibraryComplaintRepository complaintRepo;
     private final PsyLibraryRepository libraryRepo;
     private final UsersRepository usersRepo;
-
+    @Audit(action = AuditAction.CREATE)
     @Transactional
     public void createComplaint(Integer libraryId, String authorEmail, String text) {
         if (text == null || text.trim().isEmpty()) {

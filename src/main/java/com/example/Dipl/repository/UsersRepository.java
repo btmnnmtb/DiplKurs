@@ -35,4 +35,14 @@ select u
 from Users u
 where u.status_id.statusUsersName = :statusUsersName
 """)
-    List<Users> findAllByStatus_StatusUsersName(String statusUsersName);}
+    List<Users> findAllByStatus_StatusUsersName(String statusUsersName);
+    @Query("""
+    select u from Users u
+    where trim(u.role_id.roleName) = :roleName
+    order by u.surname, u.name
+""")
+    List<Users> findAllByRoleName(@Param("roleName") String roleName);
+    boolean existsByEmailIgnoreCase(String email);
+    Optional<Users> findByEmailIgnoreCase(String email);
+}
+

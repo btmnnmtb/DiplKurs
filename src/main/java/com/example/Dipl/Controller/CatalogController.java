@@ -2,11 +2,15 @@ package com.example.Dipl.Controller;
 
 import com.example.Dipl.DTOModel.CreateReviewDto;
 import com.example.Dipl.DTOModel.FormDataDto;
+import com.example.Dipl.DTOModel.PsychologistCardDto;
+import com.example.Dipl.model.Conversation;
 import com.example.Dipl.model.PsyReview;
 import com.example.Dipl.model.Users;
+import com.example.Dipl.repository.ConversationRepository;
 import com.example.Dipl.repository.PsyProfileRepository;
 import com.example.Dipl.repository.UsersRepository;
 import com.example.Dipl.service.BookingService;
+import com.example.Dipl.service.ChatService;
 import com.example.Dipl.service.CommentsService;
 import com.example.Dipl.service.FormDataService;
 import jakarta.validation.Valid;
@@ -30,9 +34,11 @@ public class CatalogController {
 
     private final UsersRepository usersRepository;
     private final PsyProfileRepository psyProfileRepository;
+    private final ConversationRepository conversationRepository;
     private final FormDataService formDataService;
     private final BookingService bookingService;
     private final CommentsService commentsService;
+    private final ChatService chatService;
 
     @GetMapping("/catalog")
     public String catalog(Model model, Authentication authentication) {
@@ -80,7 +86,37 @@ public class CatalogController {
             model.addAttribute("createFormData", savedForm);
         }
 
-        model.addAttribute("psychologists", psyProfileRepository.findCatalogCards());
+        List<PsychologistCardDto> baseCards = psyProfileRepository.findCatalogCards();
+        List<PsychologistCardDto> cards = baseCards;
+
+        if (isStudent && authentication != null && authentication.isAuthenticated()
+                && !"anonymousUser".equals(authentication.getName())) {
+
+            Users student = usersRepository.findByEmail(authentication.getName()).orElse(null);
+
+            if (student != null) {
+                cards = baseCards.stream()
+                        .map(p -> {
+                            Conversation conversation = conversationRepository
+                                    .findConversationBetweenStudentAndPsychologist(student.getId(), p.id())
+                                    .orElse(null);
+
+                            return new PsychologistCardDto(
+                                    p.id(),
+                                    p.fullName(),
+                                    p.age(),
+                                    p.avatarUrl(),
+                                    p.workExperience(),
+                                    p.educationName(),
+                                    conversation != null ? conversation.getId() : null,
+                                    conversation != null ? conversation.getDeleteRequestStatus() : null
+                            );
+                        })
+                        .toList();
+            }
+        }
+
+        model.addAttribute("psychologists", cards);
 
         return "Catalog";
     }
@@ -140,6 +176,19 @@ public class CatalogController {
         ra.addFlashAttribute("openBookingModal", true);
         ra.addFlashAttribute("chosenPsyId", psychologistId);
         ra.addFlashAttribute("chosenPsyName", psychologistName);
+
+        return "redirect:/catalog";
+    }
+    @PostMapping("/{conversationId}/delete")
+    public String deleteChatRequest(@PathVariable Integer conversationId,
+                                    Authentication auth,
+                                    RedirectAttributes ra) {
+        try {
+            chatService.deleteChat(auth.getName(), conversationId);
+            ra.addFlashAttribute("toastSuccess", "Заявка на удаление чата отправлена психологу");
+        } catch (Exception e) {
+            ra.addFlashAttribute("toastError", e.getMessage());
+        }
 
         return "redirect:/catalog";
     }

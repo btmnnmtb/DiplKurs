@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Прохождение теста</title>
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+
+    <style>
+        /* аккуратно ограничиваем стили только внутри этой страницы */
+        .q-wrap { width:min(900px, calc(100% - 24px)); margin:0 auto; }
+
+        .q-head { margin-bottom:16px; }
+        .q-title { font-size:28px; font-weight:800; line-height:1.25; margin:0 0 8px; }
+        .q-sub { color:#6c7a7a; margin:0; }
+
+        .q-form { margin-top:18px; }
+
+        .q-options { display:flex; flex-direction:column; gap:12px; margin-top:14px; }
+
+        /* карточка варианта */
+        .q-opt {
+          display:flex !important;
+          align-items:center !important;
+          justify-content:flex-start !important; /* важно: убираем разъезд */
+          gap:12px !important;
+          width:100%;
+          padding:14px 16px;
+          border-radius:14px;
+          border:1px solid #dce5e5;
+          background:#f9fbfb;
+          cursor:pointer;
+          transition:transform .12s ease, border-color .12s ease, background .12s ease;
+          user-select:none;
+        }
+
+        .q-opt:hover { background:#eef6f5; border-color:#9ac3bf; transform:translateY(-1px); }
+
+        .q-opt input[type="radio"]{
+          flex:0 0 auto;
+          width:18px; height:18px;
+          margin:0 !important;
+          accent-color:#2f7d74; /* если не поддерживается — просто проигнорируется */
+        }
+
+        .q-opt-text{
+          flex:1 1 auto;
+          margin:0 !important;
+          font-size:15px;
+          line-height:1.35;
+          color:#102a2a;
+          text-align:left !important;
+          white-space:normal;
+        }
+
+        /* подсветка выбранного */
+        .q-opt:has(input:checked){
+          background:#e7f4f2;
+          border-color:#2f7d74;
+          box-shadow:0 0 0 4px rgba(47,125,116,.10);
+        }
+
+        /* поля для "свой ответ" и "число" */
+        .q-textarea{
+          width:100%;
+          padding:14px 14px;
+          border-radius:12px;
+          border:1px solid #dce5e5;
+          background:#fff;
+          font-size:14px;
+          resize:vertical;
+          min-height:110px;
+          outline:none;
+        }
+        .q-textarea:focus{ border-color:#2f7d74; box-shadow:0 0 0 4px rgba(47,125,116,.10); }
+
+        .q-number{
+          width:140px;
+          padding:10px 12px;
+          border-radius:10px;
+          border:1px solid #dce5e5;
+          outline:none;
+          background:#fff;
+          font-size:14px;
+        }
+        .q-number:focus{ border-color:#2f7d74; box-shadow:0 0 0 4px rgba(47,125,116,.10); }
+
+        /* кнопка */
+        .q-btn{
+          margin-top:22px;
+          width:100%;
+          padding:14px 16px;
+          border-radius:14px;
+          font-size:16px;
+          font-weight:800;
+        }
+
+        /* маленький разделитель */
+        .q-divider{ height:1px; background:#e7eeee; margin:18px 0; border:0; }
+    </style>
+</head>
+
+<body>
+<div class="page">
+    <div class="card q-wrap">
+
+        <div class="q-head">
+            <h1 class="q-title" th:text="${q.text}">Текст вопроса</h1>
+            <p class="q-sub"
+               th:text="${q.type != null ? 'Тип: ' + q.type.name : 'Выберите ответ'}">
+                Выберите ответ
+            </p>
+        </div>
+
+        <hr class="q-divider"/>
+
+        <form class="q-form" th:action="@{/attempts/{id}/answer(id=${attemptId})}" method="post">
+            <input type="hidden" name="questionId" th:value="${q.id}"/>
+
+            <!-- Один вариант ответа -->
+            <div th:if="${q.type != null and q.type.name == 'Один вариант ответа'}">
+                <div class="q-options">
+                    <div class="q-opt" th:each="opt : ${q.options}"
+                         onclick="this.querySelector('input[type=radio]').checked = true;">
+                        <input type="radio" name="selectedOptionId" th:value="${opt.id}" required>
+                        <p class="q-opt-text" th:text="${opt.text}">Вариант ответа</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Свой ответ -->
+            <div th:if="${q.type != null and q.type.name == 'Свой ответ'}">
+        <textarea class="q-textarea" name="freeTextAnswer"
+                  placeholder="Введите ваш ответ..." required></textarea>
+            </div>
+
+            <!-- Числовой ответ -->
+            <div th:if="${q.type != null and q.type.name == 'Числовой ответ'}">
+                <label style="display:block;margin-bottom:10px;color:#314141;">Введите число (0–10)</label>
+                <input class="q-number" type="number" name="scaleValue" min="0" max="10" required>
+            </div>
+
+            <button class="btn q-btn" type="submit">Далее</button>
+        </form>
+
+    </div>
+</div>
+</body>
+</html>

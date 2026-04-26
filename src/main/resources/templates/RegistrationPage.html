@@ -17,6 +17,12 @@
 
     <form th:action="@{/RegistrationPage}" th:object="${form}" method="post">
 
+        <div class="error" th:if="${#fields.hasAnyErrors()}">
+            <ul>
+                <li th:each="e : ${#fields.allErrors()}" th:text="${e}"></li>
+            </ul>
+        </div>
+
         <div class="row">
             <div>
                 <label>Имя</label>
@@ -44,16 +50,43 @@
 
         <label>Email</label>
         <input type="email" th:field="*{email}" placeholder="name@example.com" required maxlength="50"/>
+        <div class="field-error"
+             th:if="${#fields.hasErrors('email')}"
+             th:errors="*{email}">
+        </div>
 
         <div class="row">
             <div>
                 <label>Пароль</label>
                 <input type="password" th:field="*{password}" required minlength="6" maxlength="72"/>
             </div>
+            <div class="field-error"
+                 th:if="${#fields.hasErrors('password')}"
+                 th:errors="*{password}">
+            </div>
             <div>
                 <label>Повторите пароль</label>
                 <input type="password" th:field="*{passwordRepeat}" required minlength="6" maxlength="72"/>
             </div>
+            <div class="field-error"
+                 th:if="${#fields.hasErrors('passwordRepeat')}"
+                 th:errors="*{passwordRepeat}">
+            </div>
+        </div>
+
+        <label class="checkbox-row">
+            <input type="checkbox" th:field="*{privacyAccepted}" required/>
+            <span>
+                Я соглашаюсь с
+                <a th:href="@{/privacy-policy}" target="_blank" rel="noopener noreferrer">
+                    политикой конфиденциальности
+                </a>
+            </span>
+        </label>
+
+        <div class="field-error"
+             th:if="${#fields.hasErrors('privacyAccepted')}"
+             th:errors="*{privacyAccepted}">
         </div>
 
         <button class="btn" type="submit">Зарегистрироваться</button>

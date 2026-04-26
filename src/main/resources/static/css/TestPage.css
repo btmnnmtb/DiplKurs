@@ -1,0 +1,131 @@
+  .topbar{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom: 14px;
+    }
+    .topbar .btn{ width:auto; padding: 12px 16px; }
+    .tests{
+      display:grid;
+      gap:12px;
+    }
+    .test-item{
+      border:1px solid #dfeee8;
+      border-radius:16px;
+      padding:14px;
+      background:#fff;
+    }
+    .test-title{
+      font-weight:800;
+      color:#2f5f55;
+      margin:0 0 6px;
+      font-size:16px;
+      line-height:1.2;
+    }
+    .meta{
+      font-size:12px;
+      color:#6f8f87;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:10px;
+    }
+    .badge{
+      display:inline-block;
+      padding:4px 10px;
+      border-radius:999px;
+      border:1px solid #d7e6e1;
+      background:#f4fbf8;
+      color:#2f5f55;
+      font-weight:700;
+    }
+    .desc{
+      color:#2f3e3a;
+      font-size:14px;
+      margin:0 0 12px;
+      white-space:pre-line;
+    }
+    .actions{
+      display:flex;
+      gap:10px;
+      align-items:stretch;
+      flex-wrap:wrap;
+    }
+    .actions .btn-secondary,
+    .actions .btn{
+      width:auto;
+      min-height:42px;
+      padding:10px 14px;
+      border-radius:12px;
+    }
+    .danger{
+      border:1px solid #f5bcbc;
+      background:#fdecec;
+      color:#8a3b3b;
+      font-weight:800;
+    }
+    .danger:hover{
+      box-shadow: 0 6px 16px rgba(180, 60, 60, 0.18);
+    }
+    .empty{
+      padding:14px;
+      border:1px dashed #d7e6e1;
+      border-radius:16px;
+      color:#6f8f87;
+      background:#fbfefd;
+    }
+    /* =========================
+       ASSIGN MODAL (students list)
+       ========================= */
+
+    /* чекбоксы/радио не должны растягиваться общим input-стилем */
+    input[type="checkbox"],
+    input[type="radio"]{
+      width: auto !important;
+      min-height: auto !important;
+      padding: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      background: transparent !important;
+    }
+
+    /* поиск */
+    .student-search{
+      width: 100%;
+      margin: 8px 0 12px;
+    }
+
+    /* список */
+    .assg-list{
+      display: grid;
+      gap: 10px;
+      max-height: 360px;
+      overflow: auto;
+      padding-right: 6px;
+    }
+
+    /* строка студента: текст слева, чекбокс рядом, без разгона вправо */
+    .assg-row{
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid #dfeee8;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    /* сам чекбокс */
+    .assg-check{
+      flex: 0 0 auto;
+      width: 18px !important;
+      height: 18px !important;
+      margin-top: 3px;
+    }
+
+    /* текст */
+    .assg-text{ flex: 1; min-width: 0; }
+    .assg-name{ font-weight: 800; color:#2f5f55; }
+    .assg-email{ font-size: 12px; color:#6f8f87; }

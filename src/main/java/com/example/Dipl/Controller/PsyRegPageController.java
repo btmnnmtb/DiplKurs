@@ -2,7 +2,6 @@ package com.example.Dipl.Controller;
 
 import com.example.Dipl.DTOModel.PsyDocUploadDto;
 import com.example.Dipl.DTOModel.PsychologistRegisterRequest;
-import com.example.Dipl.DTOModel.StudentRegisterRequest;
 import com.example.Dipl.repository.DocTypeRepository;
 import com.example.Dipl.repository.EducationRepository;
 import com.example.Dipl.repository.LocationsRepository;
@@ -21,8 +20,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 public class PsyRegPageController {
     private final EducationRepository educationRepository;
     private final DocTypeRepository docTypeRepository;
-    private final RegistrationService  registrationService;
-    private final LocationsRepository  locationsRepository;
+    private final RegistrationService registrationService;
+    private final LocationsRepository locationsRepository;
+
     @GetMapping("/PsyRegPage")
     public String psyRegPage(Model model) {
         PsychologistRegisterRequest form = new PsychologistRegisterRequest();
@@ -34,6 +34,7 @@ public class PsyRegPageController {
         model.addAttribute("location", locationsRepository.findAll());
         return "PsyRegPage";
     }
+
     @PostMapping("/RegistrationPsychologist")
     public String regPsychologist(
             @Valid @ModelAttribute("form") PsychologistRegisterRequest form,
@@ -48,6 +49,7 @@ public class PsyRegPageController {
             br.getAllErrors().forEach(e -> System.out.println("VALIDATION: " + e));
             return "PsyRegPage";
         }
+
         try {
             registrationService.registerPsychologist(form);
             model.addAttribute("success", "Заявка отправлена на рассмотрение");
@@ -56,6 +58,11 @@ public class PsyRegPageController {
             model.addAttribute("error", e.getMessage());
             return "PsyRegPage";
         }
+
     }
 
+    @GetMapping("/privacy-policy")
+    public String privacyPolicy() {
+        return "privacy-policy";
+    }
 }

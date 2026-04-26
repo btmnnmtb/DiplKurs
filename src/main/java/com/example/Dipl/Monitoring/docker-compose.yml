@@ -1,0 +1,46 @@
+services:
+
+  prometheus:
+    image: prom/prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./alert_rules.yml:/etc/prometheus/alert_rules.yml
+    depends_on:
+      - alertmanager
+
+  alertmanager:
+    image: prom/alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml
+
+  alertmanager-bot:
+    image: metalmatze/alertmanager-bot:0.4.3
+    ports:
+      - "8081:8080"
+    command:
+      - --alertmanager.url=http://alertmanager:9093
+      - --store=bolt
+      - --bolt.path=/data/bot.db
+      - --telegram.token=7956769325:AAHyee40kvxOVYCJCdbhE9m30zUsEHrvtPc
+      - --telegram.admin=5102820469
+    volumes:
+      - bot-data:/data
+    depends_on:
+      - alertmanager
+
+
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+
+
+volumes:
+  bot-data:
+  grafana-data:

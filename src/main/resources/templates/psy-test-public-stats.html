@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Статистика: ' + ${test.title}">Статистика теста</title>
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .wide-card{ width:min(1100px, calc(100% - 24px)); }
+        .topline{
+            display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;
+        }
+        .stats-grid{
+            display:grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap:14px;
+            margin:18px 0 22px;
+        }
+        .stat-box{
+            background:#f7fbfa;
+            border:1px solid #dfeee8;
+            border-radius:16px;
+            padding:16px;
+        }
+        .stat-value{
+            font-size:26px;
+            font-weight:700;
+            color:#355f55;
+            margin-bottom:6px;
+        }
+        .stat-label{
+            color:#6f8f87;
+            font-size:13px;
+        }
+        .chart-card{
+            border:1px solid #dfeee8;
+            border-radius:16px;
+            padding:18px;
+            background:#fff;
+            margin-top:16px;
+        }
+        .chart-title{
+            margin:0 0 12px;
+            color:#355f55;
+            font-size:18px;
+        }
+        .chart-wrap{
+            position:relative;
+            min-height:320px;
+        }
+        .table{
+            width:100%;
+            border-collapse:collapse;
+            margin-top:10px;
+        }
+        .table th, .table td{
+            padding:12px;
+            border-bottom:1px solid #e6f2ee;
+            text-align:left;
+            font-size:14px;
+        }
+        .table th{
+            color:#567a70;
+            font-weight:600;
+        }
+        @media (max-width: 720px){
+            .stats-grid{ grid-template-columns:1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="card wide-card">
+        <div class="topline">
+            <div>
+                <h1 th:text="${test.title}">Название теста</h1>
+                <div class="hint" th:text="${test.description}">Описание теста</div>
+            </div>
+            <div>
+                <a class="btn-secondary" th:href="@{/psy/tests}">К списку тестов</a>
+            </div>
+        </div>
+
+        <div class="ok">
+            Это публичный тест. Агрегированная статистика доступна всем психологам.
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-value" th:text="${attemptsCount}">0</div>
+                <div class="stat-label">Завершённых прохождений</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value">PUBLIC</div>
+                <div class="stat-label">Тип доступа</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" th:text="${test.author.name}">Автор</div>
+                <div class="stat-label">Автор теста</div>
+            </div>
+        </div>
+
+        <div th:if="${#maps.isEmpty(optionCharts) and #lists.isEmpty(scaleStats)}" class="hint">
+            Пока нет данных для построения статистики.
+        </div>
+
+        <div th:each="entry, iter : ${optionCharts}" class="chart-card">
+            <h3 class="chart-title" th:text="${entry.key}">Вопрос</h3>
+
+            <div class="chart-wrap">
+                <canvas th:id="'chart-option-' + ${iter.index}"></canvas>
+            </div>
+
+            <table class="table" style="margin-top:16px;">
+                <thead>
+                <tr>
+                    <th>Вариант ответа</th>
+                    <th>Количество</th>
+                    <th>Процент</th>
+                </tr>
+                </thead>
+                <tbody th:id="'option-stats-' + ${iter.index}">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="chart-card" th:if="${!#lists.isEmpty(scaleStats)}">
+            <h3 class="chart-title">Числовые вопросы</h3>
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>Вопрос</th>
+                    <th>Среднее</th>
+                    <th>Минимум</th>
+                    <th>Максимум</th>
+                    <th>Ответов</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${scaleStats}">
+                    <td th:text="${row.questionText}">Вопрос</td>
+                    <td th:text="${row.avgValue}">0</td>
+                    <td th:text="${row.minValue}">0</td>
+                    <td th:text="${row.maxValue}">0</td>
+                    <td th:text="${row.answersCount}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script th:inline="javascript">
+    const optionCharts = /*[[${optionCharts}]]*/ {};
+
+    let index = 0;
+    for (const questionText in optionCharts) {
+        const answersMap = optionCharts[questionText];
+        const labels = Object.keys(answersMap);
+        const values = Object.values(answersMap);
+
+        const total = values.reduce((sum, v) => sum + Number(v || 0), 0);
+        const percents = values.map(v => {
+            if (total === 0) return 0;
+            return ((Number(v) / total) * 100).toFixed(1);
+        });
+
+        // график
+        const canvas = document.getElementById('chart-option-' + index);
+        if (canvas) {
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                labels: labels,
+                        datasets: [{
+                        label: 'Количество ответов',
+                        data: values,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw;
+                                    const percent = percents[context.dataIndex];
+                                    return ` ${value} ответ(ов), ${percent}%`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 }
+                        }
+                    }
+                }
+            });
+        }
+
+        // таблица процентов
+        const tbody = document.getElementById('option-stats-' + index);
+        if (tbody) {
+            tbody.innerHTML = '';
+
+            labels.forEach((label, i) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${label}</td>
+                    <td>${values[i]}</td>
+                    <td>${percents[i]}%</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        index++;
+    }
+</script>
+</body>
+</html>

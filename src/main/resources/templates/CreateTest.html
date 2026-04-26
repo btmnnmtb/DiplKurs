@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Создать тест</title>
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/CreateTest.css}">
+</head>
+<body>
+<div class="page">
+    <div class="card">
+        <h1>Создать тест</h1>
+        <div class="hint">Укажите название, описание и доступность.</div>
+
+        <form th:action="@{/psy/tests/new}" method="post" th:object="${form}">
+
+            <label>Название</label>
+            <input th:field="*{title}" maxlength="200" placeholder="Например: Шкала тревожности" required>
+            <div class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
+
+            <label>Описание</label>
+            <textarea th:field="*{description}" placeholder="Кратко: цель теста, инструкция..."></textarea>
+            <div class="error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+
+            <label>Доступность</label>
+            <select th:field="*{visibility}" required>
+                <option value="PUBLIC">Доступен всем</option>
+                <option value="ASSIGNED">Только назначенным</option>
+            </select>
+            <div class="error" th:if="${#fields.hasErrors('visibility')}" th:errors="*{visibility}"></div>
+            <div id="assignedBox" style="display:none;margin-top:14px;">
+
+                <label>Назначить студентам</label>
+
+                <!-- ПОИСК -->
+                <input
+                        id="studentSearch"
+                        class="student-search"
+                        type="text"
+                        placeholder="Поиск по имени или email..."
+                >
+
+                <div class="assg-list" id="studentsList">
+
+                    <div th:if="${students == null or #lists.isEmpty(students)}" class="hint">
+                        Студенты не найдены.
+                    </div>
+
+                    <div th:each="s : ${students}" class="student-item"
+                         th:data-name="${(s.surname + ' ' + s.name).toLowerCase()}"
+                         th:data-email="${s.email.toLowerCase()}">
+
+                        <label class="assg-row">
+
+                            <input class="assg-check"
+                                   type="checkbox"
+                                   name="emails"
+                                   th:value="${s.email}">
+
+                            <div class="assg-text">
+                                <div class="assg-name"
+                                     th:text="${s.surname + ' ' + s.name}">
+                                    Фамилия Имя
+                                </div>
+
+                                <div class="assg-email"
+                                     th:text="${s.email}">
+                                    mail@example.com
+                                </div>
+                            </div>
+
+                        </label>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-actions">
+                <button class="btn" type="submit">Создать</button>
+                <a class="btn-secondary" th:href="@{/psy/tests}">Отмена</a>
+            </div>
+        </form>
+
+        <div class="error" th:if="${error}" th:text="${error}"></div>
+    </div>
+</div>
+<script>
+
+    function toggleAssigned() {
+        const sel = document.querySelector('select[name$="visibility"]');
+        const box = document.getElementById('assignedBox');
+        if (!sel || !box) return;
+
+        box.style.display = (sel.value === 'ASSIGNED') ? 'block' : 'none';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+
+        toggleAssigned();
+
+        const search = document.getElementById('studentSearch');
+
+        if(search){
+
+            search.addEventListener('input', function(){
+
+                const query = this.value.toLowerCase();
+
+                const students = document.querySelectorAll('.student-item');
+
+                students.forEach(s => {
+
+                    const name = s.dataset.name;
+                    const email = s.dataset.email;
+
+                    if(name.includes(query) || email.includes(query)){
+                        s.style.display = "";
+                    }else{
+                        s.style.display = "none";
+                    }
+
+                });
+
+            });
+
+        }
+
+    });
+
+    document.addEventListener('change', (e) => {
+        if (e.target && e.target.matches('select[name$="visibility"]')) {
+            toggleAssigned();
+        }
+    });
+
+</script>
+</body>
+
+
+</html>

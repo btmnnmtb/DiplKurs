@@ -30,6 +30,8 @@ public class psyRecordPageController {
         Users user = usersRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
+        recordService.markCompletedRecordsForPsychologist(authentication.getName());
+
         var records = registrationRepostory.findBySlot_PsychologistOrderBySlot_StartAtAsc(user);
 
         String avatarUrl = (user.getAvatarFile() == null) ? null : "/api/files/" + user.getAvatarFile().getId();

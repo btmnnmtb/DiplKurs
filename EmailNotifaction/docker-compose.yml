@@ -1,0 +1,22 @@
+services:
+  dipl-app:
+    build:
+      context: C:\Users\kvash\Desktop\Врата в вальгалу\Diplkur
+      dockerfile: EmailNotifaction/Dockerfile
+    container_name: dipl-app
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      MAIL_HOST: smtp.gmail.com
+      MAIL_PORT: 587
+      MAIL_USERNAME: isip_m.a.kvashnin@mpt.ru
+      MAIL_PASSWORD: pkurdjcdfiblpdwl
+    networks:
+      - monitoring
+
+
+networks:
+  monitoring:
+    external: false

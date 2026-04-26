@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/TestPage.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+
+</head>
+<body>
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+<div class="page">
+    <div class="card" style="width:min(860px, calc(100% - 24px));">
+        <div class="topbar">
+            <div>
+                <h1>Мои тесты</h1>
+                <div class="hint">Здесь отображаются все тесты, созданные вами.</div>
+            </div>
+
+            <a class="btn" th:href="@{/psy/tests/new}">+ Создать тест</a>
+        </div>
+
+        <hr/>
+
+        <!-- сообщения -->
+        <div class="ok" th:if="${param.created}">Тест создан.</div>
+        <div class="ok" th:if="${param.deleted}">Тест удалён.</div>
+        <div class="error" th:if="${param.error}" th:text="${param.error}">Ошибка</div>
+
+        <!-- список тестов -->
+        <!-- Мои тесты -->
+        <h2 style="margin-top:18px;">Мои тесты</h2>
+
+        <div class="tests" th:if="${myTests != null and !myTests.isEmpty()}">
+            <div class="test-item" th:each="t : ${myTests}">
+                <div class="test-title" th:text="${t.title}">Название теста</div>
+
+                <div class="meta">
+                    <span class="badge" th:text="${t.visibility.nameVisibility}">PUBLIC</span>
+                    <span th:text="${#temporals.format(t.createdAt, 'dd.MM.yyyy HH:mm')}">01.03.2026 12:00</span>
+                </div>
+
+                <p class="desc" th:text="${t.description}">Описание</p>
+
+                <div class="actions">
+                    <a class="btn-secondary"
+                       th:href="@{/psy/tests/{id}/edit(id=${t.id})}">
+                        Редактировать
+                    </a>
+
+                    <a class="btn-secondary"
+                       th:if="${t.visibility != null and t.visibility.nameVisibility == 'PUBLIC'}"
+                       th:href="@{/psy/tests/{id}/stats(id=${t.id})}">
+                        Статистика
+                    </a>
+
+                    <a class="btn-secondary"
+                       th:if="${t.visibility != null and t.visibility.nameVisibility == 'ASSIGNED'}"
+                       th:href="@{/psy/tests/{id}/assigned-results(id=${t.id})}">
+                        Результаты
+                    </a>
+
+                    <button class="btn-secondary js-assign"
+                            type="button"
+                            th:if="${t.visibility != null and t.visibility.nameVisibility == 'ASSIGNED'}"
+                            th:attr="data-test-id=${t.id}, data-test-title=${t.title}">
+                        Назначить
+                    </button>
+
+                    <form th:action="@{/psy/tests/{id}/delete(id=${t.id})}" method="post" style="margin:0;">
+                        <button class="btn-secondary danger" type="submit"
+                                onclick="return confirm('Удалить тест? Будут удалены вопросы, варианты, попытки и ответы.')">
+                            Удалить
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="empty" th:if="${myTests == null or myTests.isEmpty()}">
+            У вас пока нет созданных тестов.
+        </div>
+
+        <hr style="margin:24px 0;">
+
+        <!-- Публичные тесты -->
+        <h2>Публичные тесты коллег</h2>
+        <div class="hint" style="margin-bottom:14px;">
+            Здесь отображаются публичные тесты, созданные другими психологами.
+        </div>
+
+        <div class="tests" th:if="${publicTests != null and !publicTests.isEmpty()}">
+            <div class="test-item" th:each="t : ${publicTests}">
+                <div class="test-title" th:text="${t.title}">Название теста</div>
+
+                <div class="meta">
+                    <span class="badge" th:text="${t.visibility.nameVisibility}">PUBLIC</span>
+                    <span th:text="${#temporals.format(t.createdAt, 'dd.MM.yyyy HH:mm')}">01.03.2026 12:00</span>
+                </div>
+
+                <p class="desc" th:text="${t.description}">Описание</p>
+
+                <div class="hint" style="margin-bottom:10px;">
+                    Автор:
+                    <span th:text="${t.author != null ? t.author.name : '—'}">Автор</span>
+                </div>
+
+                <div class="actions">
+                    <a class="btn-secondary"
+                       th:href="@{/psy/tests/{id}/stats(id=${t.id})}">
+                        Статистика
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="empty" th:if="${publicTests == null or publicTests.isEmpty()}">
+            Пока нет публичных тестов других психологов.
+        </div>
+</div>
+<!-- MODAL: Назначение теста -->
+<div id="assignModal" class="modal" style="display:none;">
+    <div class="modal-backdrop" onclick="closeAssignModal()"></div>
+
+    <div class="modal-card">
+        <div class="modal-head">
+            <div class="modal-title" id="assignTitle">Назначить тест</div>
+            <button class="modal-close" type="button" onclick="closeAssignModal()">✕</button>
+        </div>
+
+        <div class="modal-body">
+
+            <form id="assignForm" method="post">
+
+                <label>Назначить студентам</label>
+
+                <input id="studentSearch"
+                       class="student-search"
+                       type="text"
+                       placeholder="Поиск по имени или email...">
+
+                <div class="assg-list" id="studentsList">
+
+                    <div th:if="${students == null or #lists.isEmpty(students)}" class="hint">
+                        Студенты не найдены.
+                    </div>
+
+                    <div th:each="s : ${students}" class="student-item"
+                         th:data-name="${(s.surname + ' ' + s.name).toLowerCase()}"
+                         th:data-email="${s.email.toLowerCase()}">
+
+                        <label class="assg-row">
+                            <input class="assg-check" type="checkbox" name="emails" th:value="${s.email}">
+                            <div class="assg-text">
+                                <div class="assg-name" th:text="${s.surname + ' ' + s.name}">Фамилия Имя</div>
+                                <div class="assg-email" th:text="${s.email}">mail@example.com</div>
+                            </div>
+                            <div class="assg-badge" style="display:none;">Уже назначен</div>
+                        </label>
+
+                    </div>
+                </div>
+
+                <div class="form-actions" style="margin-top:14px;">
+                    <button class="btn" type="submit">Назначить</button>
+                    <button class="btn-secondary" type="button" onclick="closeAssignModal()">Отмена</button>
+                </div>
+            </form>
+
+            <div id="assignMsg" class="hint" style="margin-top:10px;"></div>
+        </div>
+    </div>
+</div>
+<script>
+    let currentTestId = null;
+
+    function openAssignModal(testId, title) {
+      currentTestId = testId;
+
+      document.getElementById('assignTitle').textContent = 'Назначить тест: ' + title;
+
+      const form = document.getElementById('assignForm');
+      form.action = `/psy/tests/${testId}/assign`;
+
+      // сброс поиска и чекбоксов
+      document.getElementById('studentSearch').value = '';
+      document.querySelectorAll('#studentsList .student-item').forEach(item => {
+        item.style.display = '';                 // сначала показываем всех
+        const ch = item.querySelector('input[type="checkbox"]');
+        if (ch) { ch.checked = false; ch.disabled = false; }
+        item.classList.remove('assigned');
+        const badge = item.querySelector('.assg-badge');
+        if (badge) badge.style.display = 'none';
+      });
+
+      // ✅ подгружаем уже назначенных и СКРЫВАЕМ их
+      fetch(`/psy/tests/${testId}/assigned-emails?ts=${Date.now()}`, {
+    method: 'GET',
+    headers: { 'Accept': 'application/json' },
+    cache: 'no-store',
+    credentials: 'same-origin'
+  })
+  .then(async r => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const ct = r.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) throw new Error('Ответ не JSON (возможно редирект/403)');
+    return r.json();
+  })
+  .then(list => {
+    const assigned = new Set((list || []).map(x => (x || '').toLowerCase()));
+
+    document.querySelectorAll('#studentsList .student-item').forEach(item => {
+      const email = (item.dataset.email || '').toLowerCase();
+
+      if (assigned.has(email)) {
+        item.dataset.assigned = "1";
+        item.style.display = 'none'; // ✅ скрываем полностью
+      } else {
+        item.dataset.assigned = "0";
+      }
+    });
+  })
+  .catch(err => {
+    console.error('assigned-emails error:', err);
+    const msg = document.getElementById('assignMsg');
+    if (msg) msg.textContent = 'Не удалось загрузить назначенных: ' + err.message;
+  });
+
+      document.getElementById('assignModal').style.display = 'block';
+    }
+
+    function closeAssignModal() {
+      document.getElementById('assignModal').style.display = 'none';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.js-assign').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openAssignModal(btn.dataset.testId, btn.dataset.testTitle);
+        });
+      });
+
+      const search = document.getElementById('studentSearch');
+      if (search) {
+        search.addEventListener('input', function () {
+          const query = this.value.toLowerCase();
+          document.querySelectorAll('#studentsList .student-item').forEach(item => {
+            if (item.style.display === 'none') return; // ✅ уже скрытых не трогаем
+            const name = item.dataset.name || '';
+            const email = item.dataset.email || '';
+            item.style.display = (name.includes(query) || email.includes(query)) ? '' : 'none';
+          });
+        });
+      }
+    });
+</script>
+</body>
+</html>

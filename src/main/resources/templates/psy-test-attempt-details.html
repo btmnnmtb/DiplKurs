@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Ответы студента</title>
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <style>
+        .wide-card{ width:min(900px, calc(100% - 24px)); }
+        .answer-card{
+            margin-top:14px;
+            padding:16px;
+            border:1px solid #dfeee8;
+            border-radius:16px;
+            background:#fff;
+        }
+        .q-num{
+            display:inline-block;
+            margin-bottom:8px;
+            padding:5px 10px;
+            border-radius:999px;
+            background:#f4fbf8;
+            color:#355f55;
+            font-size:12px;
+            font-weight:700;
+            border:1px solid #d7e6e1;
+        }
+        .q-text{
+            font-size:17px;
+            color:#355f55;
+            font-weight:600;
+            margin-bottom:10px;
+        }
+        .meta{
+            font-size:13px;
+            color:#6f8f87;
+            margin-bottom:10px;
+        }
+        .answer-box{
+            padding:12px 14px;
+            background:#f7fbfa;
+            border:1px solid #dfeee8;
+            border-radius:12px;
+            line-height:1.5;
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="card wide-card">
+        <h1 th:text="'Ответы по тесту: ' + ${test.title}">Ответы по тесту</h1>
+        <div class="hint" th:text="'Попытка № ' + ${attemptId}">Попытка</div>
+
+        <div class="form-actions">
+            <a class="btn-secondary" th:href="@{/psy/tests/{id}/assigned-results(id=${test.id})}">Назад к списку результатов</a>
+            <a class="btn-secondary" th:href="@{/psy/tests}">К списку тестов</a>
+        </div>
+
+        <div th:each="a : ${answers}" class="answer-card">
+            <div class="q-num" th:text="'Вопрос ' + ${a.position}">Вопрос</div>
+            <div class="q-text" th:text="${a.questionText}">Текст вопроса</div>
+            <div class="meta" th:text="${a.questionType}">Тип вопроса</div>
+
+            <div class="answer-box" th:if="${a.selectedOptionText != null}">
+                <strong>Выбранный вариант:</strong>
+                <span th:text="${a.selectedOptionText}">Ответ</span>
+            </div>
+
+            <div class="answer-box" th:if="${a.freeTextAnswer != null and !#strings.isEmpty(a.freeTextAnswer)}">
+                <strong>Текстовый ответ:</strong>
+                <span th:text="${a.freeTextAnswer}">Ответ</span>
+            </div>
+
+            <div class="answer-box" th:if="${a.scaleValue != null}">
+                <strong>Числовой ответ:</strong>
+                <span th:text="${a.scaleValue}">0</span>
+            </div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(answers)}" class="hint">
+            По этой попытке ответы не найдены.
+        </div>
+    </div>
+</div>
+</body>
+</html>

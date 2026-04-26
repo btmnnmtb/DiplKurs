@@ -1,4 +1,6 @@
 package com.example.Dipl.service;
+import com.example.Dipl.Config.Audit;
+import com.example.Dipl.Config.AuditAction;
 import com.example.Dipl.model.Complaint;
 import com.example.Dipl.repository.ComplaintRepository;
 import com.example.Dipl.repository.RegistrationRepostory;
@@ -16,7 +18,7 @@ public class ComplaintService {
     private final UsersRepository usersRepository;
     private final RegistrationRepostory registrationRepo;
     private final ComplaintRepository complaintRepository;
-
+    @Audit(action = AuditAction.CREATE)
     @Transactional
     public void createComplaintForRecord(String authorEmail, Integer recordId, String text){
 

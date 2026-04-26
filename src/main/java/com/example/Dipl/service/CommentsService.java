@@ -1,4 +1,6 @@
 package com.example.Dipl.service;
+import com.example.Dipl.Config.Audit;
+import com.example.Dipl.Config.AuditAction;
 import com.example.Dipl.DTOModel.CreateReviewDto;
 import com.example.Dipl.DTOModel.ReviewResponseDto;
 import com.example.Dipl.model.PsyReview;
@@ -19,6 +21,7 @@ import java.util.List;
 public class CommentsService {
     private final PsyReviewRepository psyReviewRepository;
     private final UsersRepository usersRepository;
+    @Audit(action = AuditAction.CREATE)
     @Transactional
     public PsyReview saveOrUpdate(Integer authorId, CreateReviewDto dto) {
 
@@ -57,7 +60,7 @@ public class CommentsService {
                 ))
                 .toList();
     }
-
+    @Audit(action = AuditAction.DELETE)
     @Transactional
     public void deleteMy(Integer authorId, Integer psyId) {
         Users author = usersRepository.findById(authorId)
@@ -67,7 +70,7 @@ public class CommentsService {
 
         psyReviewRepository.deleteByAuthorAndPsychologist(author, psychologist);
     }
-
+    @Audit(action = AuditAction.DELETE)
     @Transactional
     public void deleteById(Integer reviewId, Integer authorId) {
         PsyReview r = psyReviewRepository.findById(reviewId)

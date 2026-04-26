@@ -1,5 +1,7 @@
 package com.example.Dipl.service;
 
+import com.example.Dipl.Config.Audit;
+import com.example.Dipl.Config.AuditAction;
 import com.example.Dipl.model.*;
 import com.example.Dipl.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +22,7 @@ public class BookingService {
     private final UsersRepository usersRepo;
     private final LocationsRepository locationsRepo;
 
-
+    @Audit(action = AuditAction.CREATE)
     @Transactional
     public void book(Integer slotId, Integer studentId, Integer locationId) {
 

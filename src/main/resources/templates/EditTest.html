@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <script defer src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <meta charset="UTF-8">
+    <title th:text="'Редактор теста: ' + ${test.title}">Редактор теста</title>
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+</head>
+<style>
+
+    .test-item{
+      border:1px solid #e6f2ee;
+      border-radius:14px;
+      padding:14px;
+      margin-bottom:12px;
+      background:#fff;
+    }
+
+    .test-title{
+      font-weight:700;
+      color:#2f5f55;
+      margin-bottom:4px;
+    }
+
+    .meta{
+      font-size:12px;
+      color:#6f8f87;
+      margin-bottom:8px;
+    }
+
+    .badge{
+      padding:3px 8px;
+      border-radius:999px;
+      border:1px solid #d7e6e1;
+      background:#f4fbf8;
+      font-size:11px;
+      font-weight:700;
+    }
+
+    /* маленькие кнопки */
+    .btn-small{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:6px 10px;
+      font-size:12px;
+      font-weight:600;
+      border-radius:8px;
+      cursor:pointer;
+      border:1px solid #d7e6e1;
+      background:#f4fbf8;
+      color:#2f5f55;
+      transition:.15s;
+    }
+
+    .btn-small:hover{
+      transform:translateY(-1px);
+      box-shadow:0 4px 12px rgba(60,120,100,.2);
+    }
+
+    .btn-small.danger{
+      background:#fdecec;
+      border-color:#f5bcbc;
+      color:#8a3b3b;
+    }
+
+    .question-actions{
+      display:flex;
+      gap:8px;
+      justify-content:flex-end;
+      margin-top:6px;
+    }
+
+    .option-row{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:4px 0;
+    }
+    .error{
+  margin-top:6px;
+  font-size:12px;
+  color:#b42318;
+}
+
+</style>
+<body>
+<div id="questionsSection" th:fragment="questionsSection">
+<div class="page">
+    <div class="card" style="width:min(980px, calc(100% - 24px));">
+        <h1 th:text="${test.title}">Название</h1>
+        <div class="hint" th:text="${test.description}">Описание</div>
+
+        <hr/>
+
+        <h3>Добавить вопрос</h3>
+        <form th:action="@{/psy/tests/{id}/questions(id=${test.id})}"
+              method="post"
+              th:object="${qForm}"
+              th:attr="hx-post=@{/psy/tests/{id}/questions(id=${test.id})}"
+              hx-target="#questionsSection"
+              hx-swap="outerHTML">
+
+            <label>Текст вопроса</label>
+            <textarea th:field="*{text}" placeholder="Введите вопрос..."></textarea>
+
+            <div class="row">
+                <div>
+                    <label>Тип</label>
+                    <select th:field="*{typeName}">
+                        <option value="Один вариант ответа">Один вариант ответа</option>
+                        <option value="Свой ответ">Свой ответ</option>
+                        <option value="Числовой ответ">Числовой ответ</option>
+                    </select>
+                    <div class="error" th:if="${#fields.hasErrors('typeName')}" th:errors="*{typeName}"></div>
+
+                </div>
+                <div>
+                    <label>Позиция</label>
+                    <input type="number" min="1" th:field="*{position}">
+                    <div class="error" th:if="${#fields.hasErrors('position')}" th:errors="*{position}"></div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn" type="submit">Добавить вопрос</button>
+                <a class="btn-secondary" th:href="@{/psy/tests}">К списку тестов</a>
+            </div>
+        </form>
+
+        <hr/>
+
+        <h3>Вопросы</h3>
+
+        <div class="empty" th:if="${test.questions == null || test.questions.isEmpty()}">
+            Пока нет вопросов.
+        </div>
+
+        <div class="tests" th:if="${test.questions != null && !test.questions.isEmpty()}">
+
+            <div class="test-item" th:each="q : ${test.questions}">
+
+                <div class="test-title">
+                    <span th:text="${q.position}">1</span>.
+                    <span th:text="${q.text}">Вопрос</span>
+                </div>
+
+                <div class="meta">
+                    <span class="badge" th:text="${q.type.name}">Тип</span>
+                </div>
+
+                <!-- кнопка удаления вопроса -->
+                <div class="question-actions">
+                    <form th:action="@{/psy/tests/questions/{qid}/delete(qid=${q.id})}" method="post">
+                        <button type="submit" class="btn-small danger"
+                                onclick="return confirm('Удалить вопрос?')">
+                            Удалить вопрос
+                        </button>
+                    </form>
+                </div>
+
+                <!-- варианты -->
+                <div th:if="${q.type.name == 'Один вариант ответа'}">
+
+                    <h4 style="margin-top:10px;">Варианты ответа</h4>
+
+                    <form th:action="@{/psy/tests/questions/{qid}/options(qid=${q.id})}"
+                          method="post"
+                          th:object="${optForm}"
+                          th:attr="hx-post=@{/psy/tests/questions/{qid}/options(qid=${q.id})}"
+                          hx-target="#questionsSection"
+                          hx-swap="outerHTML">
+
+                        <div class="row">
+                            <div>
+                                <label>Текст варианта</label>
+                                <input th:field="*{text}">
+                                <div class="error"
+                                     th:if="${optionQuestionId == q.id and #fields.hasErrors('text')}"
+                                     th:errors="*{text}"></div>
+                            </div>
+                            <div>
+                                <label>Позиция</label>
+                                <input type="number" min="1" th:field="*{position}">
+                                <div class="error"
+                                     th:if="${optionQuestionId == q.id and #fields.hasErrors('position')}"
+                                     th:errors="*{position}"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="btn-small" type="submit">Добавить</button>
+                            <button class="btn-small" type="reset">Очистить</button>
+                        </div>
+                    </form>
+
+                    <div th:if="${q.options != null && !q.options.isEmpty()}">
+                        <div class="option-row" th:each="o : ${q.options}">
+                            <div>
+                                <b th:text="${o.position}">1</b> —
+                                <span th:text="${o.text}">Текст</span>
+                            </div>
+
+                            <form th:action="@{/psy/tests/options/{oid}/delete(oid=${o.id})}"
+                                  method="post"
+                                  th:attr="hx-post=@{/psy/tests/options/{oid}/delete(oid=${o.id})}"
+                                  hx-target="#questionsSection"
+                                  hx-swap="outerHTML">
+
+
+                                <button class="btn-small danger" type="submit"
+                                        onclick="return confirm('Удалить вариант?')">
+                                    ✕
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+</div>
+</body>
+</html>

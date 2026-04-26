@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Психологические тесты</title>
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+</head>
+
+<body>
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+<div class="page">
+
+    <div class="card" style="width:min(980px, calc(100% - 24px));">
+        <h1>Психологические тесты</h1>
+        <div class="hint">
+            Здесь отображаются все тесты, доступные студентам (статус <b>PUBLIC</b>).
+        </div>
+
+        <hr/>
+
+        <div th:if="${tests == null or #lists.isEmpty(tests)}" class="empty">
+            Пока нет опубликованных тестов.
+        </div>
+
+        <div th:if="${tests != null and !#lists.isEmpty(tests)}" class="tests-list">
+
+            <div class="test-item" th:each="t : ${tests}">
+                <div class="test-top">
+                    <div class="test-title" th:text="${t.title}">Название теста</div>
+                    <span class="badge badge-public"
+                          th:text="${t.visibility != null ? t.visibility.nameVisibility : 'PUBLIC'}">PUBLIC</span>
+                </div>
+
+                <div class="test-desc"
+                     th:text="${t.description != null && !#strings.isEmpty(t.description) ? t.description : 'Описание отсутствует.'}">
+                    Описание теста
+                </div>
+
+                <div class="test-meta">
+                    <div class="meta-pill">
+                        Вопросов: <b th:text="${t.questions != null ? #lists.size(t.questions) : 0}">0</b>
+                    </div>
+                </div>
+
+                <div class="test-actions">
+                    <a class="btn" th:href="@{/tests/{id}/start(id=${t.id})}">Пройти тест</a>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,22 @@
+spring:
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: isip_m.a.kvashnin@mpt.ru
+    password: pkurdjcdfiblpdwl
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+debug: true
+
+logging:
+  level:
+    org.springframework.boot.autoconfigure.mail: DEBUG
+    org.springframework.boot.autoconfigure.condition: DEBUG

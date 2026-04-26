@@ -8,11 +8,13 @@ import com.example.Dipl.repository.StatusRegistrationRepository;
 import com.example.Dipl.repository.UsersRepository;
 import com.example.Dipl.service.RecordService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -52,7 +54,6 @@ public class RecordController {
     public List<Map<String, Object>> availableSlots(@PathVariable Integer id,
                                                     Authentication auth) {
 
-        // 1) Получаем запись пользователя (важно: чтобы нельзя было смотреть чужие)
         var record = registrationRepostory.findById(id)
                 .orElseThrow(() -> new RuntimeException("Record not found"));
 
@@ -62,10 +63,15 @@ public class RecordController {
 
         // 2) Психолог из текущего слота
         var psy = record.getSlot().getPsychologist();
-        var after = record.getSlot().getStartAt();
+        var after = OffsetDateTime.now();
         StatusRegistration free = statusRegistrationRepository.findByName("Свободен")
                 .orElseThrow();
-        var slots = scheduleSlotsRepository.findFreeByPsychologist(psy.getId(), after, free);
+        Integer currentSlotId = record.getSlot().getId();
+
+        var slots = scheduleSlotsRepository.findFreeByPsychologist(psy.getId(), after, free)
+                .stream()
+                .filter(s -> !s.getId().equals(currentSlotId))
+                .toList();
 
 
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("EEE, d MMM • HH:mm");
@@ -85,5 +91,11 @@ public class RecordController {
         recordService.reschedule(auth.getName(), id, newSlotId);
         return "redirect:/recordsPage";
     }
+    @GetMapping("/records/{recordId}/therapy-report")
+    @ResponseBody
+    public ResponseEntity<?> getTherapyReport(@PathVariable Integer recordId, Authentication auth) {
+        return ResponseEntity.ok(recordService.getTherapyReportForStudent(recordId, auth.getName()));
+    }
+
 
 }

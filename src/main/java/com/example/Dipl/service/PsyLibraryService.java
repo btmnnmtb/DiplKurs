@@ -1,5 +1,7 @@
 package com.example.Dipl.service;
 
+import com.example.Dipl.Config.Audit;
+import com.example.Dipl.Config.AuditAction;
 import com.example.Dipl.DTOModel.CreateLinkPostDto;
 import com.example.Dipl.DTOModel.CreateTextPostDto;
 import com.example.Dipl.model.ContentType;
@@ -30,7 +32,7 @@ public class PsyLibraryService {
     private final ContentTypeRepository contentTypeRepo;
     private final UsersRepository usersRepo;
     private final LibraryComplaintRepository libraryComplaintRepo;
-
+    @Audit(action = AuditAction.CREATE)
     public PsyLibrary createTextPost(String email, CreateTextPostDto dto) {
         Users user = usersRepo.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Пользователь не найден"));
@@ -51,7 +53,7 @@ public class PsyLibraryService {
 
         return libraryRepo.save(post);
     }
-
+    @Audit(action = AuditAction.CREATE)
     public PsyLibrary createLinkPost(Integer userId, CreateLinkPostDto dto) {
         Users user = usersRepo.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Пользователь не найден"));
@@ -71,6 +73,7 @@ public class PsyLibraryService {
 
         return libraryRepo.save(post);
     }
+    @Audit(action = AuditAction.CREATE)
     public PsyLibrary createPdfPost(Integer userId, String title, MultipartFile file, Path uploadRoot) {
         Users user = usersRepo.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Пользователь не найден"));
@@ -110,6 +113,7 @@ public class PsyLibraryService {
         }
 
     }
+    @Audit(action = AuditAction.DELETE)
     public void deletePost(Integer postId, Integer userId, Path uploadRoot) {
 
         PsyLibrary post = libraryRepo.findByIdAndUser_Id(postId, userId)
@@ -128,6 +132,7 @@ public class PsyLibraryService {
 
         libraryRepo.delete(post);
     }
+    @Audit(action = AuditAction.UPDATE)
     public PsyLibrary updateTextPost(Integer postId, Integer userId, String title, String text) {
         PsyLibrary post = libraryRepo.findByIdAndUser_Id(postId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Публикация не найдена"));
@@ -140,7 +145,7 @@ public class PsyLibraryService {
         post.setLibraryText(text);
         return libraryRepo.save(post);
     }
-
+    @Audit(action = AuditAction.UPDATE)
     public PsyLibrary updateLinkPost(Integer postId, Integer userId, String title, String url) {
         PsyLibrary post = libraryRepo.findByIdAndUser_Id(postId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Публикация не найдена"));
@@ -161,6 +166,7 @@ public class PsyLibraryService {
         post.setTitle(title);
         return libraryRepo.save(post);
     }
+    @Audit(action = AuditAction.UPDATE)
     public PsyLibrary updatePdfPost(Integer postId,
                                     Integer userId,
                                     String title,
@@ -214,6 +220,7 @@ public class PsyLibraryService {
         c.setResolvedAt(OffsetDateTime.now());
         libraryComplaintRepo.save(c);
     }
+    @Audit(action = AuditAction.DELETE)
     public void deletePostAsAdmin(Integer postId, Path uploadRoot) {
         PsyLibrary post = libraryRepo.findById(postId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Публикация не найдена"));

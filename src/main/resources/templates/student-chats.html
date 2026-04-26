@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Мои чаты</title>
+
+    <link rel="stylesheet" th:href="@{/css/css.css}">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+    <link rel="stylesheet" th:href="@{/css/student-chats.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments :: headerFragment(${roles}, ${username})}"></div>
+
+<main class="page">
+    <section class="card chats-page-card">
+        <div class="page-top">
+            <h1>Мои чаты</h1>
+            <p class="page-subtitle">
+                Здесь отображаются все ваши чаты с психологами.
+            </p>
+        </div>
+
+        <div th:if="${okMessage}" class="alert alert-success" th:text="${okMessage}"></div>
+        <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+        <div th:if="${#lists.isEmpty(chats)}" class="empty-block">
+            <div class="empty-title">Чатов пока нет</div>
+            <div class="empty-text">После начала общения с психологом чат появится здесь.</div>
+        </div>
+
+        <div th:if="${!#lists.isEmpty(chats)}" class="chat-list">
+            <div class="chat-card" th:each="chat : ${chats}">
+                <div class="chat-card-left">
+                    <div class="chat-title" th:text="${chat.psychologistName}">ФИО психолога</div>
+                    <div class="chat-email" th:text="${chat.psychologistEmail}">mail@example.com</div>
+
+                    <div class="chat-meta">
+                        <span class="chip chip-green" th:if="${chat.active}">Активен</span>
+                        <span class="chip chip-gray" th:unless="${chat.active}">Завершён</span>
+
+                        <span class="chip chip-yellow" th:if="${chat.pendingDeleteRequest}">
+                            Заявка на удаление отправлена
+                        </span>
+
+                        <span class="chip chip-red"
+                              th:if="${chat.deleteRequestStatus != null and chat.deleteRequestStatus == 'Отклонено'}">
+                            Заявка отклонена
+                        </span>
+                    </div>
+                </div>
+
+                <div class="chat-card-actions">
+                    <a class="chat-btn chat-btn-primary"
+                       th:href="@{'/student/chat/conversations/' + ${chat.conversationId}}">
+                        Открыть чат
+                    </a>
+
+                    <form th:if="${!chat.pendingDeleteRequest}"
+                          th:action="@{'/student/chats/' + ${chat.conversationId} + '/delete-request'}"
+                          method="post"
+                          onsubmit="return confirm('Отправить заявку на удаление этого чата?');">
+                        <button type="submit" class="chat-btn chat-btn-danger">
+                            Подать заявку на удаление
+                        </button>
+                    </form>
+
+                    <button th:if="${chat.pendingDeleteRequest}"
+                            type="button"
+                            class="chat-btn chat-btn-disabled"
+                            disabled>
+                        Заявка уже отправлена
+                    </button>
+                </div>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

@@ -4,10 +4,7 @@ import com.example.Dipl.DTOModel.FormDataDto;
 import com.example.Dipl.model.ScheduleSlots;
 import com.example.Dipl.model.Users;
 import com.example.Dipl.repository.*;
-import com.example.Dipl.service.BookingService;
-import com.example.Dipl.service.FormDataService;
-import com.example.Dipl.service.RecordService;
-import com.example.Dipl.service.SlotGenerationService;
+import com.example.Dipl.service.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -30,6 +27,16 @@ public class MainPageController {
     private final LocationsRepository locationsRepository;
    private final BookingService  bookingService;
    private final SlotGenerationService slotGenerationService;
+   private final EmailService emailService;
+
+
+    @GetMapping("/testEmail")
+    @ResponseBody
+    public String testEmail(Authentication authentication) {
+        String email = authentication.getName();
+        emailService.sendReminder(email, "Тест", "Письмо из приложения");
+        return "ok";
+    }
     @GetMapping("/generate-slots")
     @ResponseBody
     public String gen() {

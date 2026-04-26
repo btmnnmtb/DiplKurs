@@ -8,5 +8,8 @@ public record PsychologistCardDto(
         Integer age,
         String avatarUrl,
         BigDecimal workExperience,
-        String educationName
+        String educationName,
+
+        Integer conversationId,
+        String deleteRequestStatus
 ) {}

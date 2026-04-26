@@ -1,5 +1,6 @@
 package com.example.Dipl.Controller;
 
+import com.example.Dipl.DTOModel.ChangePasswordDto;
 import com.example.Dipl.DTOModel.UpdateProfileDto;
 import com.example.Dipl.model.Users;
 import com.example.Dipl.repository.DocTypeRepository;
@@ -15,10 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -31,6 +29,7 @@ public class ProfileController {
     private final UsersRepository usersRepository;
     private final DocTypeRepository  docTypeRepository;
     private final EducationRepository educationRepository;
+
     @GetMapping("/profile")
     public String profilePage(Authentication authentication, Model model) {
 
@@ -175,6 +174,26 @@ public class ProfileController {
         ra.addFlashAttribute("psyDocMsg", "Документ удалён");
         return "redirect:/profile";
     }
+    @GetMapping("/profile/change-password")
+    public String changePasswordPage(Model model) {
+        model.addAttribute("changePasswordDto", new ChangePasswordDto());
+        return "ChangePassword";
+    }
 
+    @PostMapping("/profile/change-password")
+    public String changePassword(@ModelAttribute ChangePasswordDto dto,
+                                 Authentication auth,
+                                 RedirectAttributes redirectAttributes) {
+        try {
+            profileService.changePassword(auth.getName(), dto);
+            redirectAttributes.addFlashAttribute("success", "Пароль успешно изменён");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
 
+        return "redirect:/profile/change-password";
+    }
 }
+
+
+

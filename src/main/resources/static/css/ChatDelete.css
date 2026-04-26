@@ -1,0 +1,67 @@
+/* =========================
+   CHAT DELETE REQUESTS
+   ========================= */
+.delete-requests-page{
+  padding: 24px;
+}
+
+.delete-requests-wrap{
+  width: min(1100px, calc(100% - 24px));
+  margin: 24px auto;
+}
+
+.delete-request-card{
+  width: 100%;
+  margin: 0 0 16px;
+  border-radius: 16px;
+  padding: 18px;
+}
+
+.delete-request-title{
+  margin-bottom: 4px;
+  color: #355f55;
+}
+
+.delete-request-actions{
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.delete-request-actions form{
+  margin: 0;
+}
+
+.delete-request-actions .btn,
+.delete-request-actions .btn-secondary{
+  width: auto;
+  min-width: 170px;
+}
+
+.empty-card{
+  width: 100%;
+  margin: 0;
+}
+
+@media (max-width: 640px){
+  .delete-requests-page{
+    padding: 14px;
+  }
+
+  .delete-requests-wrap{
+    width: 100%;
+    margin: 14px auto;
+  }
+}
+
+@media (max-width: 520px){
+  .delete-request-actions{
+    flex-direction: column;
+  }
+
+  .delete-request-actions .btn,
+  .delete-request-actions .btn-secondary{
+    width: 100%;
+    min-width: 0;
+  }
+}

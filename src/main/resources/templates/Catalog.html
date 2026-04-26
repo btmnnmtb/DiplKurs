@@ -51,14 +51,12 @@
                 </div>
 
                 <div class="psy-actions">
-                    <!-- если студент -->
                     <button class="btn-primary" type="button" data-book
                             th:if="${isStudent}"
                             th:attr="data-psy-id=${p.id()}, data-psy-name=${p.fullName()}">
                         Записаться
                     </button>
 
-                    <!-- если не студент (включая неавторизованного) -->
                     <a class="btn-primary" th:if="${!isStudent}" href="/LoginPage">
                         Войти, чтобы записаться
                     </a>
@@ -67,6 +65,21 @@
                             th:attr="data-psy-id=${p.id()}">
                         Подробнее
                     </button>
+
+                    <form th:if="${isStudent and p.conversationId() != null and (p.deleteRequestStatus() == null or p.deleteRequestStatus() == 'Отклонено')}"
+                          th:action="@{/{conversationId}/delete(conversationId=${p.conversationId()})}"                          method="post">
+                        <button type="submit" class="btn-secondary">Удалить чат</button>
+                    </form>
+
+                    <div th:if="${isStudent and p.conversationId() != null and p.deleteRequestStatus() == 'На рассмотрении'}"
+                         class="hint">
+                        Заявка на удаление отправлена психологу
+                    </div>
+
+                    <div th:if="${isStudent and p.conversationId() != null and p.deleteRequestStatus() == 'Одобрен'}"
+                         class="hint">
+                        Чат удалён
+                    </div>
                 </div>
 
             </div>
@@ -189,13 +202,18 @@
             </div>
 
             <div class="field">
-                <label class="label">Влияние на учёбу (0–10)</label>
-                <input type="number" th:field="*{impactStudy}">
+                <label class="label">Влияние на учёбу (0–10) 0-Вообще не влияет, 10-Очень сильно влияет</label>
+                <input type="number" th:field="*{impactStudy}" min="0" max="10" required>
+                <div class="status error" th:if="${#fields.hasErrors('impactStudy')}"
+                     th:errors="*{impactStudy}"></div>
+
             </div>
 
             <div class="field">
-                <label class="label">Влияние на сон (0–10)</label>
-                <input type="number" th:field="*{impactSleep}">
+                <label class="label">Влияние на сон (0–10) 0-Вообще не влияет, 10-Очень сильно влияет</label>
+                <input type="number" th:field="*{impactSleep}" min="0" max="10" required>
+                <div class="status error" th:if="${#fields.hasErrors('impactSleep')}"
+                     th:errors="*{impactSleep}"></div>
             </div>
 
             <div class="modal-actions form-actions">
@@ -587,6 +605,31 @@
     console.log("PAGE LOADED OK");
     document.addEventListener('click', e=>{
       if(e.target.closest('[data-book]')) console.log("CLICK ON BOOK");
+    });
+</script>
+<div id="toast"
+     class="toast"
+     th:if="${toastSuccess != null or toastError != null}"
+     th:classappend="${toastError != null} ? ' toast-error' : ' toast-success'">
+    <span th:text="${toastSuccess != null ? toastSuccess : toastError}"></span>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+
+      setTimeout(() => {
+        toast.classList.add('show');
+      }, 50);
+
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3500);
+
+      setTimeout(() => {
+        toast.remove();
+      }, 3900);
     });
 </script>
 </body>

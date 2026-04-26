@@ -55,3 +55,8 @@
 .card.card-auth input{
   -webkit-appearance: none;
 }
+.card.card-auth input[name="code"]{
+  letter-spacing: 4px;
+  text-align: center;
+  font-weight: 700;
+}

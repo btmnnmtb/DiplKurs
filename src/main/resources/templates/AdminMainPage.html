@@ -24,13 +24,23 @@
             Здесь собрана информация по жалобам, публикациям и заявкам психологов.
         </p>
 
-        <div class="hero-actions">
-            <a class="btn-secondary" href="#">Открыть публикации</a>
-            <a class="btn-secondary" href="#">Каталог</a>
+        <div class="hero-actions" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+
+            <form th:action="@{/admin/backup}" method="post"
+                  onsubmit="return confirm('Создать бэкап базы данных?');">
+                <button type="submit" class="btn-secondary">Создать бэкап БД</button>
+            </form>
+
+            <form th:action="@{/admin/restore}" method="post" enctype="multipart/form-data"
+                  onsubmit="return confirm('Восстановить базу данных из выбранного бэкапа? Текущие данные могут быть заменены.');"
+                  style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <input type="file" name="backupFile" accept=".sql" required>
+                <button type="submit" class="btn-secondary">Восстановить из бэкапа</button>
+            </form>
+
         </div>
     </section>
 
-    <!-- KPI -->
     <section class="kpi">
         <div class="kpi-card">
             <div class="kpi-title">Публикаций</div>
@@ -54,7 +64,6 @@
     </section>
 
 
-    <!-- ACTION CARDS -->
     <section class="cards">
         <a class="main-card" href="#complaints">
             <h3>🧾 Жалобы</h3>
@@ -174,8 +183,49 @@
         </div>
     </section>
 
+    <section class="panel" id="logs">
+        <div class="panel-head">
+            <h2>Логи</h2>
+            <span class="badge" th:text="'Последние: ' + ${logs != null ? #lists.size(logs) : 0}">Последние: 0</span>
+        </div>
+
+        <div class="empty" th:if="${logs == null || #lists.isEmpty(logs)}">
+            Логов пока нет.
+        </div>
+
+        <div class="list" th:if="${logs != null && !#lists.isEmpty(logs)}">
+            <div class="row" th:each="l : ${logs}">
+                <div class="row-left">
+                    <div class="row-title"
+                         th:text="${l.action != null ? l.action.name : 'Действие'}">
+                        Действие
+                    </div>
+
+                    <div class="row-meta">
+                    <span th:if="${l.createdAt != null}">
+                        <span th:text="${#temporals.format(l.createdAt,'dd.MM.yyyy HH:mm')}">дата</span>
+                    </span>
+                        <span> • </span>
+                        <span th:text="${l.user != null ? l.user.email : '-'}">email</span>
+                    </div>
+
+                    <div class="row-text" th:text="${l.message}">
+                        message
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
 
 
 </main>
+<script th:if="${successMessage}" th:inline="javascript">
+    alert([[${successMessage}]]);
+</script>
+
+<script th:if="${errorMessage}" th:inline="javascript">
+    alert([[${errorMessage}]]);
+</script>
 </body>
 </html>

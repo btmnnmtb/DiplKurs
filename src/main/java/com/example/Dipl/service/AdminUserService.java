@@ -1,5 +1,7 @@
 package com.example.Dipl.service;
 
+import com.example.Dipl.Config.Audit;
+import com.example.Dipl.Config.AuditAction;
 import com.example.Dipl.DTOModel.AdminUpdatePsychologistDto;
 import com.example.Dipl.model.Education;
 import com.example.Dipl.model.PsyProfile;
@@ -24,6 +26,7 @@ public class AdminUserService {
     private final PsyProfileRepository psyProfileRepository;
     private final EducationRepository educationRepository;
 
+    @Audit(action = AuditAction.UPDATE)
     @Transactional
     public void updateUserStatus(Integer userId, Integer statusId){
         Users u = usersRepository.findById(userId).orElseThrow();
@@ -31,7 +34,7 @@ public class AdminUserService {
         u.setStatus_id(st);
         usersRepository.save(u);
     }
-
+    @Audit(action = AuditAction.UPDATE)
     @Transactional
     public void updatePsychologist(AdminUpdatePsychologistDto form){
         Users u = usersRepository.findById(form.userId()).orElseThrow();

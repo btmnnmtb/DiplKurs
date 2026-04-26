@@ -1,11 +1,15 @@
 package com.example.Dipl.service;
 
+import com.example.Dipl.Config.Audit;
+import com.example.Dipl.Config.AuditAction;
 import com.example.Dipl.DTOModel.AdminUpdateUserDto;
+import com.example.Dipl.DTOModel.ChangePasswordDto;
 import com.example.Dipl.DTOModel.UpdateProfileDto;
 import com.example.Dipl.model.*;
 import com.example.Dipl.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -28,12 +32,14 @@ public class ProfileService {
     private final DocTypeRepository docTypeRepository;
     private final EducationRepository educationRepository;
     private final UsersStatusRepository usersStatusRepository;
+    private final PasswordEncoder passwordEncoder;
+
 
     public Users getByEmail(String email) {
         return usersRepository.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
-
+    @Audit(action = AuditAction.UPDATE)
     @Transactional
     public void updateProfile(String email, UpdateProfileDto form) {
         Users user = usersRepository.findByEmail(email)
@@ -65,7 +71,7 @@ public class ProfileService {
 
         usersRepository.save(user);
     }
-
+    @Audit(action = AuditAction.UPDATE)
     public void updateAvatar(String email, MultipartFile file) {
 
         if (file == null || file.isEmpty()) {
@@ -215,6 +221,30 @@ public class ProfileService {
             psyProfileRepository.save(pp);
         }
 
+        usersRepository.save(user);
+    }
+    @Transactional
+    public void changePassword(String email, ChangePasswordDto dto) {
+        Users user = usersRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("Пользователь не найден"));
+
+        if (!passwordEncoder.matches(dto.getCurrentPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Текущий пароль введён неверно");
+        }
+
+        if (!dto.getNewPassword().equals(dto.getConfirmPassword())) {
+            throw new IllegalArgumentException("Новый пароль и подтверждение не совпадают");
+        }
+
+        if (dto.getNewPassword().length() < 6) {
+            throw new IllegalArgumentException("Новый пароль должен содержать не менее 6 символов");
+        }
+
+        if (passwordEncoder.matches(dto.getNewPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Новый пароль не должен совпадать со старым");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(dto.getNewPassword()));
         usersRepository.save(user);
     }
 
